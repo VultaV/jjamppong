@@ -10915,6 +10915,7 @@ impl Host {
         lists: &[Option<ID3D12CommandList>],
         runs: usize,
         ends: &[usize],
+        own: bool,
     ) -> windows::core::Result<(Vec<u64>, u64)> {
         let actions = plan_group_actions(ends);
         let mut marks = Vec::with_capacity(ends.len());
@@ -10939,7 +10940,7 @@ impl Host {
                 }
             }
         }
-        let last = self.send_lists(submitted, queue, &lists[start..], flight40::Info { kind: flight40::TAIL, lists: lists.len() - start, runs: runs, ordinal: marks.len() as u64 })?;
+        let last = self.send_lists(submitted, queue, &lists[start..], flight40::Info { kind: if own { 7 } else { flight40::TAIL }, lists: lists.len() - start, runs: runs, ordinal: marks.len() as u64 })?;
         Ok((marks, last))
     }
 
@@ -12023,7 +12024,7 @@ impl Host {
                 // Skipping this wait on `own` lets a 0.05 ms Present finish and
                 // reset/free copy-queue allocators & buffers mid-DMA (0x887A0006).
                 self.behind_copies(queue);
-                self.send_groups(&mut submitted, queue, &lists, runs.len(), &ends)
+                self.send_groups(&mut submitted, queue, &lists, runs.len(), &ends, own)
             });
             cut_executed.fire();
             self.card_sent(queue);
@@ -15609,11 +15610,26 @@ fn swap_format(format: DXGI_FORMAT) -> Option<DXGI_FORMAT> {
 
 const BUFFERS: u32 = 2;
 
+fn jjam_plain_buffers(xe: bool, requested: u32) -> u32 {
+    if !xe && requested == 0 { 3 } else { BUFFERS }
+}
+
+#[test]
+fn jjam_triple_plain_swap_only() {
+    assert_eq!(jjam_plain_buffers(false, 0), 3);
+    assert_eq!(jjam_plain_buffers(true, 0), 2);
+    for asked in 1..=4 {
+        assert_eq!(jjam_plain_buffers(false, asked), 2);
+        assert_eq!(jjam_plain_buffers(true, asked), 2);
+    }
+}
+
 fn buffers() -> u32 {
-    if !crate::xefg::on() && crate::streamline::active() {
+    let xe = crate::xefg::on();
+    if !xe && crate::streamline::active() {
         crate::streamline::buffers()
     } else {
-        BUFFERS
+        jjam_plain_buffers(xe, crate::dlssfg::offdiag_requested())
     }
 }
 
@@ -16758,6 +16774,11 @@ impl Host {
                     .CreateSwapChainForHwnd(&self.queues[crate::queues::GRAPHICS], hwnd, &desc, None, None)?
                     .cast::<IDXGISwapChain3>()?
             };
+            if let Ok(active) = swap_chain.GetDesc1() {
+                tracing::info!("Jjamppong LMB buffer v1 requested={} actual={} width={} height={} fg={} xe={} streamline={}",
+                    desc.BufferCount, active.BufferCount, active.Width, active.Height,
+                    crate::dlssfg::offdiag_requested(), crate::xefg::on(), crate::streamline::active());
+            }
             crate::hdr::apply_swap_chain(&swap_chain, format);
             // DXGI's own Alt+Enter puts the swap chain into its full-screen
             // state, where a flip-model swap chain presents nothing until
