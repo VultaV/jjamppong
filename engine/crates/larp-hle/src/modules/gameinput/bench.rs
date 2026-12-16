@@ -185,7 +185,7 @@ fn isolated(dir: &Path) -> bool {
     root.ends_with("play-lmb") && dir.parent().and_then(Path::parent) == Some(root.join("logs").as_path())
         && arm.strip_prefix("pad-").and_then(|s| s.parse::<u8>().ok()).is_some_and(|n| (1..=99).contains(&n))
         && data == root.join("tests").join(arm).join("data")
-        && dir.parent().and_then(Path::file_name).and_then(|s| s.to_str()).is_some_and(|s| s.ends_with(&format!("-4k60-lmb-{arm}")))
+        && dir.parent().and_then(Path::file_name).and_then(|s| s.to_str()).is_some_and(|s| s.ends_with(&format!("-4k30-lmb-{arm}")))
         && regular(&dir.join("bench/player.png"), 131265, 131265)
 }
 
