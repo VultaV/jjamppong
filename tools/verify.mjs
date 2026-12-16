@@ -6,7 +6,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57];
+const accepted = [53, 55, 57, 63];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort();
@@ -20,6 +20,15 @@ for (const n of trials) {
     assert(['hardware-only', 'measured', 'tooling', 'pipeline-checked'].includes(r.status));
     const previous = trials[trials.indexOf(n) - 1];
     assert.equal(r.parentSourceSha256, JSON.parse(read('trials/' + previous + '/result.json')).sourceSha256);
+    if (r.trial === 63) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.nativeSourceTrial, 48);
+      assert.equal(r.rustTest.identityCases, 4);
+      assert.equal(r.rustTest.failed, 0);
+      assert(r.rustTest.passed >= r.rustTest.identityCases);
+      assert.match(r.buildSha256, /^[0-9a-f]{64}$/);
+      assert.deepEqual(r.diagnostic, {optIn: 'JJAM_TILE_LOG=1', events: 4096, rows: 16});
+    }
     if (r.trial === 57) {
       assert.equal(r.status, 'pipeline-checked');
       assert.deepEqual(r.pipeline.shaders, ['2f03a2df10503cef', '9991e29feaa26e3e']);

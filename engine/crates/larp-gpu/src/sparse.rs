@@ -80,6 +80,8 @@ const IDLE_US: u64 = 2_000_000;
 
 #[path = "vram_idle.rs"]
 mod vram_idle;
+#[path = "sparse_identity63.rs"]
+pub(crate) mod identity63;
 #[path = "mapped_hold.rs"]
 pub(crate) mod mapped_hold;
 static NEXT_RT_US: AtomicU64 = AtomicU64::new(u64::MAX);
@@ -370,6 +372,11 @@ impl Sparse {
             );
             id
         };
+        if class == Class::Structures && identity63::enabled() {
+            // SAFETY: a live reserved buffer. The registry guard is gone.
+            let base = unsafe { resource.GetGPUVirtualAddress() };
+            identity63::created(id, base, width, chunk);
+        }
         BUFFERS[class as usize].fetch_add(1, Ordering::Relaxed);
         RESERVED[class as usize].fetch_add(width, Ordering::Relaxed);
         Some(Arc::new(Sparse { id, resource, width, chunk, class }))
@@ -463,6 +470,9 @@ impl Drop for Sparse {
                 None
             }
         };
+        if self.class == Class::Structures && identity63::enabled() {
+            identity63::owner_dropped(self.id);
+        }
         // (a submission running now may have used it)
         if let Some(resource) = ended {
             crate::host::retire(resource);

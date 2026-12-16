@@ -1,0 +1,20 @@
+{
+  "trial": 63,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "d11b1b35e03dd5eb849ca0cdbc24e25985350255fae7064f5e240a3edbc4ad36",
+  "measurement": null,
+  "rustTest": {
+    "passed": 1077,
+    "failed": 0,
+    "ignored": 42,
+    "identityCases": 4
+  },
+  "diagnostic": {
+    "optIn": "JJAM_TILE_LOG=1",
+    "events": 4096,
+    "rows": 16
+  },
+  "nativeSourceTrial": 48,
+  "buildSha256": "af42788b01ae7d884b1444cf926a2b6a1a6211fadb8a045b00132223665eec06"
+}

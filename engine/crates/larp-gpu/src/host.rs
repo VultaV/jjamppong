@@ -12387,6 +12387,7 @@ impl Host {
                             text.push_str(&format!("; {what}: {}", names.join(", ")));
                         }
                     }
+                    text.push_str(&crate::sparse::identity63::describe(va));
                     if context.is_some() {
                         text.push_str(&crate::shadow::near(va));
                         text.push_str(&crate::descriptor::host::near_heaps(va));
