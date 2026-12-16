@@ -1,0 +1,25 @@
+{
+  "trial": 80,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 55,
+    "failed": 0,
+    "originals": 31,
+    "distinctChanges": 328,
+    "strictMatches": 274,
+    "compiled": 305,
+    "passes": 2,
+    "reduced": 44,
+    "groups": 10,
+    "lowerVgpr": 9,
+    "excludedLds": 1,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-rank80.mjs": "cf249f26bc36160fe68500315d5abb93a7551af9289854ea322e1a22b6b59a71",
+    "goal-road/lmb-rank80.test.mjs": "5be81f625244af939890746d3e9f2e4a3f419f75f47f568605c18d885fe23d1e"
+  }
+}
