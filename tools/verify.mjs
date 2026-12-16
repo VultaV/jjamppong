@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
@@ -6,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63];
+const accepted = [53, 55, 57, 63, 66];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort();
@@ -20,6 +21,14 @@ for (const n of trials) {
     assert(['hardware-only', 'measured', 'tooling', 'pipeline-checked'].includes(r.status));
     const previous = trials[trials.indexOf(n) - 1];
     assert.equal(r.parentSourceSha256, JSON.parse(read('trials/' + previous + '/result.json')).sourceSha256);
+    if (r.trial === 66) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.sourceSha256, r.parentSourceSha256);
+      assert.deepEqual(r.checks, {passed: 6, failed: 0, closedReplays: 2, performanceVerdict: null});
+      for (const file of ['goal-road/native-budget66.mjs', 'goal-road/native-budget66.test.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'), r.sha256[file]);
+      }
+    }
     if (r.trial === 63) {
       assert.equal(r.status, 'tooling');
       assert.equal(r.nativeSourceTrial, 48);
