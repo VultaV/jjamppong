@@ -75,3 +75,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [20](trials/20/) | 업로드 버퍼 참조 축소 시험 중단 | 시간 초과 | — | — | — |
 | [21](trials/21/) | FSR Quality에서 GPU 작업별 비용 측정 | 측정 | 35.711 | 33.602 | 29.359 |
 | [22](trials/22/) | 교체 셰이더의 상수 버퍼 선언 누락 확인 | 교체 거부 | — | — | — |
+| [23](trials/23/) | 연결 정보 보완 후 셰이더 선택 규칙 확인 | 교체 생략 | — | — | — |
