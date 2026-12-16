@@ -96,3 +96,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [41](trials/41/) | 화면 버퍼 세 개로 월드 진입 확인 | 조작 확인 | — | — | — |
 | [42](trials/42/) | 화면 버퍼 세 개로 FSR Quality 기준 측정 | 측정 | 35.641 | 33.214 | 29.501 |
 | [43](trials/43/) | 반사 품질을 High로 올려 비용 측정 | 측정 | 35.276 | 32.675 | 30.096 |
+| [44](trials/44/) | 화질 설정 다섯 개를 높인 시험에서 GPU 오류 기록 | GPU 장치 손실 | — | — | — |
