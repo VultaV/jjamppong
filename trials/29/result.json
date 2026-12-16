@@ -1,0 +1,17 @@
+{
+  "trial": 29,
+  "status": "measured",
+  "sourceSha256": "b1d18ab5f51344e6dcd6f4efce559e3514fcbcb55b34a4e431876d7c0c997dbd",
+  "measurement": {
+    "frames": 2116,
+    "seconds": 60.018,
+    "fps": 35.256,
+    "meanMs": 28.364,
+    "low1Fps": 33.098534,
+    "p99ms": 29.767,
+    "maxMs": 30.984,
+    "targetFps": 60,
+    "minLow1Fps": 50,
+    "low1Count": 22
+  }
+}
