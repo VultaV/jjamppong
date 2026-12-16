@@ -278,17 +278,26 @@ extern "system" fn wc_heap_free(allocator: u64, at: u64) -> u64 {
 /// of pages, so the table moves to memory of ours near the image and the
 /// four instructions that address it are aimed there; without that the
 /// pool keeps the console's size. Call before the title runs.
-pub fn capacities(blake3_hex: &str, base: usize) -> anyhow::Result<()> {
-    let c = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.capacities.as_ref())
-        .ok_or_else(|| anyhow::anyhow!("native guard: no capacities for build"))?;
-    anyhow::ensure!(larp_ultrawide::settle(), "native guard: incomplete capacity setup");
+pub fn capacities(blake3_hex: &str, base: usize) {
+    let Some(c) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.capacities.as_ref()) else {
+        tracing::warn!("hook: none for this build (capacities): the write-combined heap and the alias pool are the console's");
+        return;
+    };
     larp_hle::title_wc_heap(base + c.wc_heap_allocator);
-    anyhow::ensure!(install_wc_demand(c, base), "native guard: heap setup failed");
-    tracing::info!("hook: VI-Ultrawide owns the render pools and back-buffer budget");
-    Ok(())
+    install_wc_demand(c, base);
+    let target = crate::mods::ultrawide_target();
+    // Native and oversized ini runs can write these same capacity sites.
+    // Settle those before touching any site. A rejected patch falls back
+    // to the ordinary title path, a successful one owns all three pools.
+    if target.is_some_and(|t| !t.hosted) && larp_ultrawide::settle() {
+        tracing::info!("hook: VI-Ultrawide owns the render pools and back-buffer budget");
+        return;
+    }
+    let enlarged = enlarge_render_pools(c, base);
+    backbuffer_budget(c, base, enlarged, target.filter(|t| t.hosted));
 }
 
-fn install_wc_demand(c: &larp_game::hooks::Capacities, base: usize) -> bool {
+fn install_wc_demand(c: &larp_game::hooks::Capacities, base: usize) {
     // The heap committed as it is used: both entries hooked, or the heap
     // stays the title's own commit (at the size patched below).
     let entries = [
@@ -300,7 +309,7 @@ fn install_wc_demand(c: &larp_game::hooks::Capacities, base: usize) -> bool {
         .iter()
         .find(|(_, f, ..)| unsafe { std::slice::from_raw_parts((base + f.rva) as *const u8, f.entry.len()) } != f.entry);
     match differs {
-        Some(_) => false,
+        Some((name, f, ..)) => tracing::warn!("hook: {name} at title+{:#x} is not the code the table names", f.rva),
         None => {
             // SAFETY: the table is for this exact image (its hash), mapped at `base`, its
             // entries compared above, and no title code runs yet. The alloc's detour goes
@@ -318,7 +327,6 @@ fn install_wc_demand(c: &larp_game::hooks::Capacities, base: usize) -> bool {
                 larp_hle::wcdemand::arm(base + c.wc_heap_allocator);
                 tracing::debug!("hook: write-combined heap reserved, committed as the title allocates from it");
             }
-            placed
         }
     }
 }
