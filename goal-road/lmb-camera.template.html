@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>짬뽕탕 · 4K 카메라 위치 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1280px;background:#10171c;color:#e9f1f3;font:15px/1.55 system-ui,sans-serif;padding:clamp(14px,3vw,36px);word-break:keep-all}
+header,nav,.tools,.slide{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}
+h1{font-size:clamp(22px,3.4vw,35px);line-height:1.25;letter-spacing:-.04em;margin:5px 0 10px}
+small{color:#6ce1cf;font-weight:650;letter-spacing:.07em;font-size:12px}
+p{color:#b3c3cc;margin:10px 0 16px}b{color:#87eddb;font-size:22px}a{color:#84dfd2;text-underline-offset:3px}
+nav{margin-bottom:16px}label{display:flex;align-items:center;gap:7px}select,input{accent-color:#72dccb;font:inherit}
+select{color:#fff;background:#1c2b35;border:1px solid #49616c;border-radius:7px;padding:7px}
+#box{background:#222e34;aspect-ratio:16/9;position:relative;overflow:hidden;cursor:ew-resize;touch-action:pan-y;user-select:none;border-radius:10px}
+#box img,#zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#box.loading>*{visibility:hidden}
+#base{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#box:after{position:absolute;content:"";left:var(--split);top:0;width:2px;height:100%;background:white;box-shadow:0 0 5px #10171c}
+#zones div{position:absolute;border:2px solid;pointer-events:auto}
+.same{color:#6ce1cf}.miss{color:#ff8e6e}.light{color:#ffe286}
+#box em{position:absolute;top:10px;font-style:normal;background:#0c151cc9;border-radius:5px;padding:3px 10px;font-size:13px}
+#tag{right:12px}em:first-of-type{left:12px}.slide{margin:12px 0}.slide input{min-width:90px;flex:1}.slide output{min-width:4ch;text-align:right}
+footer{border-top:1px solid #334954;font-size:14px;margin-top:16px;padding-top:12px}
+@media(max-width:650px){nav,.tools,header{gap:8px}nav{align-items:start}select{font-size:14px}body{font-size:14px}.slide{gap:6px}.slide a{font-size:12px}#zones div{border-width:1px}}
+</style></head>
+<body>
+<header><div><small>JJAMPPONG &nbsp; / &nbsp; RX 9070 XT &nbsp; / &nbsp; 3840 × 2160</small>
+<h1>카메라를 움직이면 구도가 얼마나 달라질까?</h1></div>
+<div class="tools">형태 일치 <b id="value"></b> 위치 차이 <b id="shift"></b></div></header>
+<p>왼쪽은 29차 기준 화면입니다. 비교할 실행과 입력 직전 시점을 고르고 화면의 세로선을 움직여 보세요.</p>
+<nav>
+<label>비교 실행<select id="run"><option value="38">38차 · 그림자 재질 분류</option><option value="37">37차 · 그림자 마스크</option><option value="32">32차 · 네이티브 4K</option><option value="31">31차 · 수면 분류</option></select></label>
+<label>입력 직전<select id="stage"><option value="0">대기 해제</option><option value="1">오른쪽 회전</option><option value="2">왼쪽 회전</option><option value="3">위로 이동</option><option value="4">아래로 이동</option><option value="5">60초 측정 시작</option></select></label>
+<label><input type="checkbox" id="grid">12개 검사 구역</label></nav>
+<div id="box" class="loading"><img id="alt" alt="비교 실행"><img id="base" alt="29차 기준"><div id="zones" hidden></div><em>29차</em><em id="tag"></em></div>
+<div class="slide"><a id="left" target="_blank" rel="noopener">29차 원본 ↗</a><input type="range" id="slice" min="0" max="100" value="50" aria-label="29차 화면이 차지하는 비율"><output id="pc" for="slice"></output><a id="right" target="_blank" rel="noopener"></a></div>
+<div class="tools"><span class="same">■ 형태 일치</span><span class="miss">■ 위치·형태 차이</span><span class="light">■ 조명·움직임 차이</span></div>
+<p id="status" aria-live="polite"></p>
+<footer>모든 구간은 입력 번호로 고정했습니다. 형태가 맞아도 조명이나 움직임 차이가 크면 해당 구역은 노란색입니다. 24쌍 모두 전체 화면 비교 기준을 충족하지 못했습니다. 원본은 이 PC의 C·D 드라이브에서 읽습니다.
+<p><a href="../lmb-profile/frames-29-38.html">프레임 시간</a> &nbsp;·&nbsp; <a href="camera.json">24쌍의 검사 기록</a></p></footer>
+<script id="data" type="application/json"><!--data--></script><script>/*client*/</script></body></html>

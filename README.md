@@ -1,1 +1,56 @@
-# jjamppong
+# 짬뽕 · Jjamppong
+
+RX 9070 XT에서 하드웨어 레이 트레이싱을 유지하며 4K 출력의 성능과 그래픽 오류를 조사한 실험 기록입니다. 프레임 생성은 끄고 FSR Quality 사용 시 평균 60 FPS, 네이티브 4K에서 평균 30 FPS를 목표로 합니다. 하위 1%의 잠정 기준은 각각 50 FPS와 25 FPS입니다. PS5 Pro와의 화질 비교와 PortWatch 100점은 별도로 검증할 목표입니다.
+
+## 출처와 기여
+
+짬뽕(Jjamppong)의 기준 소스는 **skuza와 기여자들의 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)** (`eeb86ae`)입니다. 초기 로컬 AMD 실험은 [VODKA v0.7.1](https://github.com/skuza-oss/vodka/tree/0585b4086b34ce767e0e2e16274ddab240ceba9a)에서 시작했습니다.
+
+VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층은 **Marvisak과 VIctory 기여자들**이 개발했습니다. XCL, Community Enhanced larp, Darner, OceanDrive, GIMZZY를 비롯한 프로젝트와 개인 기여자의 역할은 [VODKA 원문 크레딧](THIRD_PARTY/VODKA.md#license-and-credits)에 정리돼 있습니다. 기준 소스의 라이선스는 [GPL-3.0-or-later](LICENSE)이며, 제3자 코드에는 각 원본의 저작권 및 라이선스 표기가 적용됩니다.
+
+### 짬뽕에서 이식하거나 시험한 변경
+
+| 출처 | 적용 범위 |
+|---|---|
+| [LarpCity v1.4-rc.1](https://github.com/larpcity/larp/tree/5bbbfdb640449938b346cba9bf7888d7ef223085) · [Androtim/MiniXS `4265fff`](https://github.com/Androtim/MiniXS/tree/4265fff914e55765fe94ad411083e1b1c24d7990) | 초기 AMD 빌드에 각각 스트리밍 메모리 재시도 시 CPU 양보와 텍스처 전송용 임시 버퍼 재사용을 이식했습니다. |
+| [Praisser/DarlingLucia `024d9ce`](https://github.com/Praisser/DarlingLucia/tree/024d9cefe72c51fb97ee0d363274728997a74a89) | RDNA 4에서 파이프라인 컴파일 작업자 수를 최대 4개로 제한하는 선택 옵션을 이식했습니다. |
+| [VGLALALA/vodka-rdna v1.4.1-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/20b03d55a2f4e34706585714f9836d8be279c4a4) · [Alekesiii/JLVI 0.6.0](https://github.com/Alekesiii/JLVI/tree/c2f6d7f993d16c9e18bbcb92e63d0f730fb021a2) | 각각 실행별 프레임 시간 기록과 연속 프레임 간격 분석을 이식했습니다. |
+| LARP More Better [v0.5.1](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.1) · [v0.5.2 Hotfix Experimental](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.2-hotfix-experimental) | 두 배포 소스(`09feacd`, `42e1644`)를 대조했습니다. v0.5.1의 메모리 예산 정책을 참고해 관측기를 만들고, v0.5.2의 D3D12 분할 전환 처리와 8레인 그림자 연산, 화면 버퍼 3개 사용 방식을 각각 시험했습니다. |
+| LARP More Better [v0.5.3 Experimental](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.3-experimental) | 배포 소스(`1d8f7e7`)에서 빈 DirectStorage 요청의 작업자 깨우기 처리를 연구 사본에 이식해 단위 시험했습니다. |
+
+### 구현과 검증에 참고한 작업
+
+- [Mothercore v0.3.1](https://github.com/motherforge/mothercore/releases/tag/v0.3.1)의 10초 단위 RT 작업 집계와 [Yotikz v2.7](https://github.com/Kosko4578/yotikz/releases/tag/v2.7)의 AMD RT 변환 행렬 검사에서 착안해 구간 계측과 비정상 행렬 처리를 구현했습니다.
+- ByBogdy의 Bogdy Menu [v0.3.1](https://github.com/ByBogdy/bogdy-menu/tree/v0.3.1)과 [v1.0.0](https://github.com/ByBogdy/bogdy-menu/releases/tag/v1.0.0)의 장면 저장 및 카메라 재생 방식을 비교해 장면 일치 검증 기준을 정했습니다. 메뉴 모드는 로드하지 않았습니다.
+- [PortWatch Lab](https://portwatch-vi.xyz/lab/)의 공개 측정 기준을 참고했습니다. 짬뽕의 수치는 로컬 시험 결과이며 공식 점수는 없습니다.
+
+외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
+
+## 이력을 읽는 방법
+
+각 커밋은 보관된 소스, 설정과 시험 보고서에서 한 차수를 복원한 기록입니다. 커밋 시각은 이력을 정리한 시각입니다. 같은 빌드를 재사용한 경우 설정이나 관측 결과만 달라질 수 있습니다. 차수별 문서에는 직전 실험 대비 바뀐 엔진 파일과 설정, 시험의 한계가 있습니다.
+
+- `engine/`에는 위 VODKA 기준 커밋에서 달라진 소스 파일의 전문이 들어 있습니다. `upstream.json`의 목록에 있는 원본 파일과 합쳐 해당 차수의 작업 소스를 복원합니다. 현재 차수의 파일 집합만 쓰므로 이전 실험의 변경이 자동으로 누적되지 않습니다.
+- `trials/NN/`에는 차수별 요약과 판정, 기록이 있는 경우 실행 설정과 수치가 들어 있습니다. 설정은 시험 당시의 요청값입니다. 실행이 중단된 차수에서 설정 적용을 보증하지 않습니다.
+- `goal-road/`의 실험 도구는 보관된 최종 사본을 관련 차수에 배치했습니다. 게시본에서 로컬 볼륨 번호와 GPU 식별자는 각각 `JJAM_STORAGE_VOLUME`과 `JJAM_ADAPTER_LUID` 환경 변수로 분리했습니다. 공통 도구에는 후속 수정이 포함될 수 있습니다. 이 도구 중 일부는 별도의 로컬 작업 디렉터리, Windows SDK, 장치, 측정 원본이 필요합니다.
+- 게임 데이터와 실행 파일, 프로필, 세이브, 추출한 게임 셰이더, 캐시, 원본 로그와 화면 캡처는 제외했습니다. 이 저장소만으로 게임은 실행되지 않습니다.
+
+### 복원과 무결성 확인
+
+Node.js 22 이상과 Git을 사용합니다. 확인할 차수의 커밋에서 실행하세요. `../vodka.git`은 기준 커밋 객체가 있는 로컬 Git 저장소로 바꿉니다. 일반 저장소와 bare 저장소를 모두 지원합니다.
+
+```sh
+node tools/verify.mjs
+node tools/materialize.mjs ../vodka.git --verify
+node tools/materialize.mjs ../vodka.git ../restored-source
+```
+
+첫 명령은 차수별 기록과 수치를 검사합니다. 두 번째 명령은 전체 소스의 파일별 SHA-256을 상대 경로와 함께 정렬해 보관된 해시와 대조합니다. 세 번째 명령은 같은 검사를 통과한 뒤 새 폴더에 소스를 씁니다. 기존 폴더는 덮어쓰지 않습니다.
+
+## 차수별 결과
+
+하위 1% FPS는 가장 긴 1% 프레임의 평균 소요 시간으로 계산했습니다. 7~11차는 자동 캡처가 포함된 30초 정차 구간입니다. 17차 이후 표에 실린 값은 약 60초 측정입니다. 장면과 계측 부하가 달라 수치만으로 변경의 효과를 단정하기 어렵습니다. 대시는 유효한 측정값이 없음을 뜻합니다.
+
+| 차수 | 실험 | 판정 | 평균 FPS | 하위 1% FPS | P99 ms |
+|---|---|---|---:|---:|---:|
+| [01](trials/01/) | PLAYER 자동 선택 검증 | 일부 확인 | — | — | — |
