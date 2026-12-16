@@ -6805,8 +6805,7 @@ impl<'a> Lower<'a> {
         if self.same_fsrc(inst, 0, 1) {
             return self.s.m.bin(c, Bin::Mul, a, a);
         }
-        let fast_mul = super::shader_opt() & super::FAST_MUL_LEGACY != 0
-            && !super::by_hash::jjam_exact_zero();
+        let fast_mul = super::shader_opt() & super::FAST_MUL_LEGACY != 0;
         let a_non_fin = self.s.m.may_be_non_finite(a, 3);
         let b_non_fin = self.s.m.may_be_non_finite(b, 3);
         let host = fast_mul && !a_non_fin && !b_non_fin;
