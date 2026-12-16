@@ -57,6 +57,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 
 [99차 분석기](goal-road/lmb-screen99.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 네이티브 4K 기록 7건에서 셰이더 묶음별 GPU 시간과 목표 달성에 필요한 절감 폭을 계산합니다. [검증 결과와 한계](trials/99/README.md)
 
+[100차 분석기](goal-road/lmb-cohort100.mjs)는 [Kelvaroq](https://kelvaroq.eu/#memory) 0.3.1 test.46의 메모리 배치 규칙을 짬뽕의 기존 네이티브 4K 기록 9건에 대입했습니다. [직접 읽기 후보 모델](goal-road/lmb-placement100.mjs)은 Kelvaroq contributors의 엔진 소스와 `engine/NOTICE`(2026, GPL-3.0-or-later)를 참고해 작성했습니다. [Larp More Better v0.6.1](https://git.gtahub.st/larp-more-better/larp-more-better/releases)은 제작자 릴리스 설명으로 비교했습니다. [출처, 검증 결과와 미측정 항목](trials/100/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -157,3 +159,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [96](trials/96/) | 초기 RT 수정 반복 검증 및 1분 프레임 재계산 | 분석 도구 검증 | — | — | — |
 | [97](trials/97/) | RT 그림자 셰이더 두 쌍의 교대 시간과 간접 호출 검산 | 분석 도구 검증 | — | — | — |
 | [99](trials/99/) | 기존 네이티브 4K 7개 실행의 작업별 시간과 절감 시나리오 | 분석 도구 검증 | — | — | — |
+| [100](trials/100/) | Kelvaroq의 직접 읽기 후보와 VRAM 예산·대기 시간 대조 | 분석 도구 검증 | — | — | — |

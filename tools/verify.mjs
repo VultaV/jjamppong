@@ -7,10 +7,10 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
-const trials = fs.readdirSync(path.join(root, 'trials')).sort();
+const trials = fs.readdirSync(path.join(root, 'trials')).sort((a,b) => Number(a)-Number(b));
 assert.deepEqual(trials, expected, 'Missing or unlisted trial');
 let measured = 0;
 for (const n of trials) {
@@ -75,6 +75,32 @@ for (const n of trials) {
       assert.deepEqual(r.checks, {"syntheticPassed":12,"gpuCounterSelfTest":true,"failed":0,"archivedRuns":7,"recurringGroups":122,"plans":4,"intervals":76,"frames":9990,"autoAdopt":false,"performanceVerdict":null});
       for (const file of ["goal-road/lmb-paging68.test.mjs","goal-road/lmb-screen99.mjs","goal-road/lmb-screen99.test.mjs","trials/99/plan.json","goal-road/lmb-log-evidence.mjs"]) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'), r.sha256[file]);
+      }
+    }
+    if (r.trial === 100) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.sourceSha256, r.parentSourceSha256);
+      assert.deepEqual(r.checks, {syntheticPassed:16,failed:0,archivedRuns:9,newRuns:0,
+        identicalCli:true,negativeReplayChecks:4,autoAdopt:false,performanceVerdict:null});
+      const {summary:s,records,contrast,excludingInput,afterLastInput}=r.archived;
+      assert.equal(records.length,r.checks.archivedRuns);
+      assert.deepEqual(records.map(x=>x.trial),[69,71,74,78,81,89,95,96,97]);
+      assert.equal(s.runs,records.length);
+      assert.equal(s.minuteFrames,records.reduce((n,x)=>n+x.frames,0));
+      assert.equal(s.over50,records.reduce((n,x)=>n+x.over50,0));
+      assert.equal(s.gpuFrames,records.reduce((n,x)=>n+(x.gpu?.frames??0),0));
+      assert.deepEqual([s.minuteFrames,s.over50,s.intervals,s.fixedBudgetShort,s.overBudget,
+        s.pairedGpuIntervals,s.nestedGpuFrames,s.poolSnapshots,s.shortEvenWithoutCopies],
+        [14257,0,44,44,0,35,4595,18,16]);
+      assert.deepEqual([contrast,excludingInput,afterLastInput].map(x=>[x.copyWait.positive,x.copyWait.n]),
+        [[2,7],[4,7],[4,4]]);
+      assert.equal(r.archived.sameSceneProven,false);
+      assert.equal(r.archived.actualMoves,null);
+      assert.equal(r.reference.publisherAuthenticated,false);
+      assert.match(r.reference.zipSha256,/^[0-9a-f]{64}$/);
+      assert(read(base+'README.md').includes(r.reference.zipSha256));
+      for (const file of ['goal-road/lmb-cohort100.mjs','goal-road/lmb-cohort100.test.mjs','goal-road/lmb-placement100.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
       }
     }
     if (r.trial === 75) {

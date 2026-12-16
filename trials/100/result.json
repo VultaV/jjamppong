@@ -1,0 +1,385 @@
+{
+  "trial": 100,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 16,
+    "failed": 0,
+    "archivedRuns": 9,
+    "newRuns": 0,
+    "identicalCli": true,
+    "negativeReplayChecks": 4,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-cohort100.mjs": "a60701766ee0d877e672038861968706df84fd85476893ed2c11956e8d127471",
+    "goal-road/lmb-cohort100.test.mjs": "1d41a7855772a8939779ca07630d64d845502ec454de8bb6e5d6880741dd1bb6",
+    "goal-road/lmb-placement100.mjs": "cde41c75effaeeb7a561eca2f0433d0548c93f612855558156a865643083585e"
+  },
+  "reference": {
+    "release": "Kelvaroq 0.3.1 test.46",
+    "zipSha256": "7b80d2ed722243aea9332be480cb3a60f32c0ad7e7a5f559e3404706b298fc2a",
+    "publisherAuthenticated": false,
+    "strict4kExternalSamples": 0
+  },
+  "archived": {
+    "summary": {
+      "runs": 9,
+      "minuteFrames": 14257,
+      "over50": 0,
+      "intervals": 44,
+      "intervalFrames": 11616,
+      "pairedGpuIntervals": 35,
+      "gpuFrames": 9990,
+      "nestedGpuFrames": 4595,
+      "minUsagePct": 92.957384,
+      "maxUsagePct": 95.358723,
+      "minHeadroom": 671879168,
+      "maxHeadroom": 1024446464,
+      "minCoveragePct": 49.981578,
+      "maxCoveragePct": 51.588921,
+      "poolSnapshots": 18,
+      "minCopiesMiB": 1829.5,
+      "maxCopiesMiB": 1829.5,
+      "shortEvenWithoutCopies": 16,
+      "ambiguousBound": 0,
+      "fixedBudgetShort": 44,
+      "unknownRoom": 0,
+      "overBudget": 0,
+      "maxCumulativeOver": 0,
+      "maxCumulativeTrim": 0
+    },
+    "records": [
+      {
+        "trial": 69,
+        "frames": 1506,
+        "fps": 25.099777,
+        "low1Fps": 23.781425,
+        "p99Ms": 41.68,
+        "meanMs": 39.840992,
+        "over50": 0,
+        "gpu": {
+          "frames": 1291,
+          "reports": 10,
+          "graphics": 37.108942,
+          "rtBuild": 0.943913,
+          "shadowPair": 2.150711,
+          "compute39f0": 1.624883,
+          "copyWait": 1.279046,
+          "betweenLists": 2.663393
+        }
+      },
+      {
+        "trial": 71,
+        "frames": 1524,
+        "fps": 25.398181,
+        "low1Fps": 24.041098,
+        "p99Ms": 41.201,
+        "meanMs": 39.372898,
+        "over50": 0,
+        "gpu": {
+          "frames": 1430,
+          "reports": 11,
+          "graphics": 36.622809,
+          "rtBuild": 1.006636,
+          "shadowPair": 2.071843,
+          "compute39f0": 1.638186,
+          "copyWait": 1.259,
+          "betweenLists": 2.676273
+        }
+      },
+      {
+        "trial": 74,
+        "frames": 1543,
+        "fps": 25.711389,
+        "low1Fps": 24.232071,
+        "p99Ms": 40.68,
+        "meanMs": 38.893271,
+        "over50": 0,
+        "gpu": {
+          "frames": 1430,
+          "reports": 11,
+          "graphics": 36.127202,
+          "rtBuild": 0.973545,
+          "shadowPair": 2.095027,
+          "compute39f0": 1.575437,
+          "copyWait": 1.278818,
+          "betweenLists": 2.698
+        }
+      },
+      {
+        "trial": 78,
+        "frames": 1546,
+        "fps": 25.761839,
+        "low1Fps": 24.282822,
+        "p99Ms": 40.725,
+        "meanMs": 38.817105,
+        "over50": 0,
+        "gpu": {
+          "frames": 1430,
+          "reports": 11,
+          "graphics": 36.015377,
+          "rtBuild": 1.008909,
+          "shadowPair": 2.060338,
+          "compute39f0": 1.554379,
+          "copyWait": 1.260182,
+          "betweenLists": 2.730455
+        }
+      },
+      {
+        "trial": 81,
+        "frames": 1550,
+        "fps": 25.826644,
+        "low1Fps": 24.481864,
+        "p99Ms": 40.451,
+        "meanMs": 38.719704,
+        "over50": 0,
+        "gpu": {
+          "frames": 1435,
+          "reports": 11,
+          "graphics": 36.02592,
+          "rtBuild": 1.00399,
+          "shadowPair": 2.130875,
+          "compute39f0": 1.575406,
+          "copyWait": 1.247281,
+          "betweenLists": 2.619536
+        }
+      },
+      {
+        "trial": 89,
+        "frames": 1550,
+        "fps": 25.826036,
+        "low1Fps": 24.403748,
+        "p99Ms": 40.318,
+        "meanMs": 38.720615,
+        "over50": 0,
+        "gpu": {
+          "frames": 1435,
+          "reports": 11,
+          "graphics": 36.008662,
+          "rtBuild": 1.046604,
+          "shadowPair": 2.115139,
+          "compute39f0": 1.578859,
+          "copyWait": 1.300654,
+          "betweenLists": 2.637289
+        }
+      },
+      {
+        "trial": 95,
+        "frames": 1711,
+        "fps": 28.502067,
+        "low1Fps": 26.944535,
+        "p99Ms": 36.504,
+        "meanMs": 35.085175,
+        "over50": 0,
+        "gpu": null
+      },
+      {
+        "trial": 96,
+        "frames": 1675,
+        "fps": 27.913132,
+        "low1Fps": 26.430348,
+        "p99Ms": 37.123,
+        "meanMs": 35.825431,
+        "over50": 0,
+        "gpu": null
+      },
+      {
+        "trial": 97,
+        "frames": 1652,
+        "fps": 27.526105,
+        "low1Fps": 25.720826,
+        "p99Ms": 38.215,
+        "meanMs": 36.329151,
+        "over50": 0,
+        "gpu": {
+          "frames": 1539,
+          "reports": 11,
+          "graphics": 33.585743,
+          "rtBuild": 0.976815,
+          "shadowPair": 2.087966,
+          "compute39f0": 1.533055,
+          "copyWait": 1.266216,
+          "betweenLists": 2.65232
+        }
+      }
+    ],
+    "contrast": {
+      "p99Ms": {
+        "n": 9,
+        "positive": 9,
+        "meanDelta": 0.813444
+      },
+      "usagePoints": {
+        "n": 9,
+        "positive": 3,
+        "meanDelta": -0.018753
+      },
+      "presentMs": {
+        "n": 9,
+        "positive": 9,
+        "meanDelta": 0.283198
+      },
+      "fenceMs": {
+        "n": 9,
+        "positive": 7,
+        "meanDelta": 0.011497
+      },
+      "psoMs": {
+        "n": 9,
+        "positive": 1,
+        "meanDelta": 0.004533
+      },
+      "graphics": {
+        "n": 7,
+        "positive": 5,
+        "meanDelta": 0.162063
+      },
+      "rtBuild": {
+        "n": 7,
+        "positive": 4,
+        "meanDelta": 0.035714
+      },
+      "shadowPair": {
+        "n": 7,
+        "positive": 6,
+        "meanDelta": 0.119348
+      },
+      "compute39f0": {
+        "n": 7,
+        "positive": 6,
+        "meanDelta": 0.021569
+      },
+      "copyWait": {
+        "n": 7,
+        "positive": 2,
+        "meanDelta": 0.008143
+      },
+      "betweenLists": {
+        "n": 7,
+        "positive": 7,
+        "meanDelta": 0.059429
+      }
+    },
+    "excludingInput": {
+      "p99Ms": {
+        "n": 8,
+        "positive": 8,
+        "meanDelta": 0.46275
+      },
+      "usagePoints": {
+        "n": 8,
+        "positive": 7,
+        "meanDelta": 0.090035
+      },
+      "presentMs": {
+        "n": 8,
+        "positive": 5,
+        "meanDelta": 0.030588
+      },
+      "fenceMs": {
+        "n": 8,
+        "positive": 5,
+        "meanDelta": 0.001174
+      },
+      "psoMs": {
+        "n": 8,
+        "positive": 0,
+        "meanDelta": 0
+      },
+      "graphics": {
+        "n": 7,
+        "positive": 4,
+        "meanDelta": 0.06906
+      },
+      "rtBuild": {
+        "n": 7,
+        "positive": 3,
+        "meanDelta": 0.008714
+      },
+      "shadowPair": {
+        "n": 7,
+        "positive": 4,
+        "meanDelta": 0.00252
+      },
+      "compute39f0": {
+        "n": 7,
+        "positive": 5,
+        "meanDelta": 0.000514
+      },
+      "copyWait": {
+        "n": 7,
+        "positive": 4,
+        "meanDelta": 0.001714
+      },
+      "betweenLists": {
+        "n": 7,
+        "positive": 4,
+        "meanDelta": 0.010143
+      }
+    },
+    "afterLastInput": {
+      "p99Ms": {
+        "n": 4,
+        "positive": 4,
+        "meanDelta": 0.23825
+      },
+      "usagePoints": {
+        "n": 4,
+        "positive": 2,
+        "meanDelta": 0.014598
+      },
+      "presentMs": {
+        "n": 4,
+        "positive": 2,
+        "meanDelta": 0.020205
+      },
+      "fenceMs": {
+        "n": 4,
+        "positive": 3,
+        "meanDelta": 0.004449
+      },
+      "psoMs": {
+        "n": 4,
+        "positive": 0,
+        "meanDelta": 0
+      },
+      "graphics": {
+        "n": 4,
+        "positive": 3,
+        "meanDelta": 0.03173
+      },
+      "rtBuild": {
+        "n": 4,
+        "positive": 3,
+        "meanDelta": 0.0145
+      },
+      "shadowPair": {
+        "n": 4,
+        "positive": 1,
+        "meanDelta": 0.000346
+      },
+      "compute39f0": {
+        "n": 4,
+        "positive": 2,
+        "meanDelta": 0.002236
+      },
+      "copyWait": {
+        "n": 4,
+        "positive": 4,
+        "meanDelta": 0.01325
+      },
+      "betweenLists": {
+        "n": 4,
+        "positive": 1,
+        "meanDelta": -0.00025
+      }
+    },
+    "sameSceneProven": false,
+    "resourceHistoryAvailable": false,
+    "actualMoves": null
+  }
+}
