@@ -18,7 +18,23 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 | LARP More Better [v0.5.1](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.1) · [v0.5.2 Hotfix Experimental](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.2-hotfix-experimental) | 두 배포 소스(`09feacd`, `42e1644`)를 대조했습니다. v0.5.1의 메모리 예산 정책을 참고해 관측기를 만들고, v0.5.2의 D3D12 분할 전환 처리와 8레인 그림자 연산, 화면 버퍼 3개 사용 방식을 각각 시험했습니다. |
 | LARP More Better [v0.5.3 Experimental](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.3-experimental) | 배포 소스(`1d8f7e7`)에서 빈 DirectStorage 요청의 작업자 깨우기 처리를 연구 사본에 이식해 단위 시험했습니다. |
 
+### LARP More Better에서 가져온 변경과 시험 범위
+
+아래 번호는 짬뽕의 시험 차수입니다. 0.5.2는 `42e1644`, 0.5.3은 `1d8f7e7` 배포 소스를 가리킵니다.
+
+| 차수 | 기여와 적용 범위 |
+|---|---|
+| [15](trials/15/) | 0.5.2에서 Darner `710852a`와 ReVIctory `74ff043`을 거쳐 온 [잠금 분산 방식](goal-road/lmb-host-map.rs)을 참고했습니다. GPU 장치 손실 이후 이 시험 설정은 차단했습니다. |
+| [18](trials/18/) · [20](trials/20/) | 0.5.2의 [상수 버퍼 복사 동기화](goal-road/lmb-snapshot.rs)를 이식했습니다. 별도로 C60의 [업로드 버퍼 연속 중복 참조 축소](goal-road/lmb-retain.rs)만 시험했고, 시간 초과 이후 해당 설정을 차단했습니다. |
+| [24](trials/24/) | 0.5.2에서 셰이더 식별자 8개와 0 곱셈 보호 원칙을 가져와 [기존 번역기의 보호 기능](goal-road/lmb-zero.mjs)을 선택적으로 적용했습니다. |
+| [33](trials/33/) · [37](trials/37/) | 33차는 0.5.2의 [8레인 그림자 연산 일부](goal-road/lmb-wave8.mjs)를 이식했습니다. 37차 그림자 마스크 처리는 비교 후 [별도로 구현](goal-road/lmb-mask-pack.mjs)했습니다. |
+| [45](trials/45/)~[49](trials/49/) | 0.5.2와 0.5.3의 [RT 가속 구조 갱신 조건](goal-road/lmb-refit44.mjs)을 짬뽕에 맞게 구현했습니다. [46차](trials/46/)부터 적용한 재빌드용 임시 버퍼 확보는 별도 변경입니다. |
+
+0.5.2에서 참고한 [지역 광원 RT 그림자 상한](goal-road/lmb-local-cap.mjs)은 별도 사본에서 단위 시험까지 진행했습니다. 기본 설정과 성능 측정에는 적용하지 않았습니다.
+
 ### 구현과 검증에 참고한 작업
+
+- [MrEikka/JAXE `7f9a303`](https://git.gtahub.st/MrEikka/jaxe/src/commit/7f9a30373fc712ffde3bdec0cd7f7dc26ae4c5e5/crates/jaxe-gpu/src/sampler.rs#L166-L196)와 [r3vansith/LarperZ3n `2588e51`](https://git.gtahub.st/r3vansith/LarperZ3n/src/commit/2588e51a481520ddc0438589bbe2beb030340ae6/crates/larp-gpu/src/aniso16.rs#L1-L55)을 참고해 [이방성 필터 하한](engine/crates/larp-gpu/src/sampler.rs#L8-L32)을 구현했습니다. 기존 이방성 색상 필터에만 8× 또는 16× 하한을 지정할 수 있고 비교 필터와 단일 밉 레벨은 유지합니다.
 
 - [Mothercore v0.3.1](https://github.com/motherforge/mothercore/releases/tag/v0.3.1)의 10초 단위 RT 작업 집계와 [Yotikz v2.7](https://github.com/Kosko4578/yotikz/releases/tag/v2.7)의 AMD RT 변환 행렬 검사에서 착안해 구간 계측과 비정상 행렬 처리를 구현했습니다.
 - ByBogdy의 Bogdy Menu [v0.3.1](https://github.com/ByBogdy/bogdy-menu/tree/v0.3.1)과 [v1.0.0](https://github.com/ByBogdy/bogdy-menu/releases/tag/v1.0.0)의 장면 저장 및 카메라 재생 방식을 비교해 장면 일치 검증 기준을 정했습니다. 메뉴 모드는 로드하지 않았습니다.
