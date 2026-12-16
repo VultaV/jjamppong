@@ -1,0 +1,106 @@
+{
+  "trial": 101,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 4,
+    "failed": 0,
+    "archivedRuns": 7,
+    "usableNewRuns": 0,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-uav101.mjs": "cb08396f6ad0275017c475c0a8f04a617e20511d5da0a8c73c7eb02969626ba3",
+    "goal-road/lmb-uav101.test.mjs": "9f6f394a5b17b49cdc7b721d1f9c01f73c620c1b34660d596035dfc2ef95f223"
+  },
+  "archived": {
+    "trials": [
+      69,
+      71,
+      74,
+      78,
+      81,
+      89,
+      97
+    ],
+    "count": 98,
+    "unknown": 0,
+    "groups": {
+      "barrier": {
+        "count": 12,
+        "min": 2.093459,
+        "max": 2.113505,
+        "ms": [
+          2.102298,
+          2.102031,
+          2.097314,
+          2.113505,
+          2.104473,
+          2.099714,
+          2.093459
+        ]
+      },
+      "flagged": {
+        "count": 3,
+        "min": 0.640584,
+        "max": 0.648056,
+        "ms": [
+          0.642037,
+          0.640584,
+          0.641353,
+          0.648056,
+          0.646861,
+          0.64206,
+          0.64089
+        ]
+      },
+      "storeOnly": {
+        "count": 1,
+        "min": 0.246439,
+        "max": 0.249378,
+        "ms": [
+          0.24668,
+          0.247282,
+          0.247697,
+          0.2478,
+          0.249378,
+          0.247549,
+          0.246439
+        ]
+      },
+      "mixed": {
+        "count": 1,
+        "min": 0.327435,
+        "max": 0.33183,
+        "ms": [
+          0.329391,
+          0.327435,
+          0.328952,
+          0.328625,
+          0.33183,
+          0.328906,
+          0.329411
+        ]
+      },
+      "atomic": {
+        "count": 1,
+        "min": 0.064704,
+        "max": 0.071631,
+        "ms": [
+          0.065966,
+          0.065867,
+          0.064704,
+          0.071631,
+          0.065653,
+          0.065605,
+          0.06504
+        ]
+      }
+    },
+    "bindingAliasVerified": false,
+    "speedup": null
+  }
+}

@@ -7,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort((a,b) => Number(a)-Number(b));
@@ -100,6 +100,32 @@ for (const n of trials) {
       assert.match(r.reference.zipSha256,/^[0-9a-f]{64}$/);
       assert(read(base+'README.md').includes(r.reference.zipSha256));
       for (const file of ['goal-road/lmb-cohort100.mjs','goal-road/lmb-cohort100.test.mjs','goal-road/lmb-placement100.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
+      }
+    }
+    if (r.trial === 101) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.sourceSha256, r.parentSourceSha256);
+      assert.deepEqual(r.checks, {syntheticPassed:4,failed:0,archivedRuns:7,usableNewRuns:0,
+        autoAdopt:false,performanceVerdict:null});
+      const {trials:ids,count,unknown,groups,bindingAliasVerified,speedup}=r.archived;
+      assert.deepEqual(ids, [69,71,74,78,81,89,97]);
+      assert.deepEqual([count,unknown,bindingAliasVerified,speedup],[98,0,false,null]);
+      const {barrier,flagged,storeOnly,mixed,atomic}=groups;
+      assert.deepEqual([barrier,flagged,storeOnly,mixed,atomic].map(g=>g.count),[12,3,1,1,1]);
+      for (const {ms,min,max} of Object.values(groups)) {
+        assert.equal(ms.length, r.checks.archivedRuns);
+        assert(ms.every(x=>Number.isFinite(x)&&x>0));
+        assert.deepEqual([min,max],[Math.min(...ms),Math.max(...ms)]);
+      }
+      for (const i of ids.keys()) {
+        const ns=g=>Math.round(g.ms[i]*1e6);
+        assert.equal(ns(flagged),ns(storeOnly)+ns(mixed)+ns(atomic));
+        assert(ns(flagged)<=ns(barrier));
+      }
+      assert.equal(createHash('sha256').update(JSON.stringify(r.archived)).digest('hex'),
+        '27c5841c959e185aee0e0bc28f942980deba7b00db0d3e7ae3fed9872a274d0b');
+      for (const file of ['goal-road/lmb-uav101.mjs','goal-road/lmb-uav101.test.mjs']) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
       }
     }
