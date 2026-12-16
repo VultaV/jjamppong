@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {evaluate,verified} from './pilot-check.mjs';
+const at=Date.parse('2026-12-15T15:00:00Z');
+const iso=s=>new Date(at+s*1000).toISOString();
+const entry=(s,msg)=>iso(s)+'  INFO larp_hle::modules::gameinput::bench: Jjamppong '+msg+'\n';
+const player=entry(0,'QA pad ready')+entry(1,'QA started seq=1 id=35 frame=36 action=Player')+entry(2,'QA released seq=1 frame=40 interrupted=false');
+const world=player+iso(3)+"  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made\n";
+const rt=world+iso(14)+'  INFO larp_gpu::water_interval: Jjamppong water interval v1 through=55 rt_valid=true builds=1 tops=1\n';
+const pan=s=>entry(s,'isolated camera v1 frame=301 can_pan=true why="ok"');
+const wake=s=>entry(s,'isolated wake v1 frame=200 can_wake=true can_nudge=false director="non_gameplay"');
+const get=(l,n=30)=>evaluate(l,['player'],at+n*1000);
+test('Boot waits for live RT, world settling and an unexpired camera state',()=>{
+ assert.equal(get(player+pan(29)),null);
+ assert.equal(get(world+pan(29)),null);
+ assert.equal(get(rt+pan(14),14),null);
+ assert.equal(get(rt+pan(19)),null);
+ assert.equal(get(rt+pan(29)),'pan-right');
+ assert.equal(get(rt+wake(19),20),null);
+ assert.equal(get(rt+wake(29)),'wake');
+ assert.throws(()=>get(rt+pan(29)+'GPU page fault\n'));
+ assert.throws(()=>get(rt+entry(26,'QA stopped frame=222')));
+});
+test('Requires stable frames before measured motion in the requested direction',()=>{
+ const d={idle:{direction:'still'},action:{direction:'left'}};
+ assert(verified('pan-right',d));assert(!verified('pan-left',d));
+ assert(!verified('wake',d));
+ d.idle.direction='uncertain';assert(!verified('pan-right',d));
+ d.idle.direction='still';d.action.direction='still';assert(!verified('pan-left',d));
+});

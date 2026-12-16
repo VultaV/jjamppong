@@ -199,6 +199,7 @@ pub(super) struct Rig {
     local_test: bool,
     advertised: Instant,
     phase: u8,
+    parked_fixture: bool,
     dir: PathBuf,
     seq: u32,
     last_frame: u64,
@@ -237,6 +238,7 @@ impl Rig {
             local_test,
             advertised: now,
             phase: 0,
+            parked_fixture: local_test && std::env::var("JJAM_QA_PARKED").as_deref() == Ok("v457"),
             dir,
             seq: 1,
             last_frame: 0,
@@ -319,6 +321,7 @@ impl Rig {
         let scene = larp_gpu::fsr::scene_started() || (local_test && crate::vehicle::in_world());
         let drive_enabled = self.drive_enabled;
         let phase = self.phase;
+        let parked = self.parked_fixture;
         let running = self.active.map(|s| s.action);
         let allowed = |action: Action, used: bool, why: &Refusal| {
             let entry = matches!(action, Action::Wake | Action::Nudge);
@@ -329,6 +332,8 @@ impl Rig {
             if action == Action::Player {
                 return why.passes("player_scene", !scene) && why.passes("player_used", !used);
             }
+            let fixture_entry = entry && parked;
+            if entry && !why.passes("fixture", fixture_entry) { return false; }
             let menu = why.fails("mouselook_unavailable", !crate::mouselook::installed())
                 || why.fails("menu_or_pause", crate::mouselook::menu_or_paused().is_some())
                 || why.fails("radial_wheel", crate::mouselook::radial_wheel_active())
@@ -336,7 +341,10 @@ impl Rig {
                     let d = crate::vehicle::qa_director();
                     !(d == "gameplay" || (entry && d == "non_gameplay"))
                 } else { crate::vehicle::is_cinematic_camera_active() })
-                || why.fails("minigame_camera", crate::mouselook::camera_locked_for_minigame())
+                || why.fails("minigame_camera", if local_test {
+                    let (locked, recent) = crate::mouselook::qa_look_state();
+                    locked || (!fixture_entry && !recent)
+                } else { crate::mouselook::camera_locked_for_minigame() })
                 || why.fails("minigame_triggers", crate::native_actions::minigame_triggers_active());
             if action.driver() {
                 use crate::vehicle::Seat;
@@ -370,7 +378,8 @@ impl Rig {
             // A scripted stick can take over even before the camera locks.
             let foot = why.passes("scene_missing", scene) && !menu
                 && why.passes("on_foot_unconfirmed",
-                    crate::vehicle::checked_seat() == Some(crate::vehicle::Seat::None))
+                    qa_foot(crate::vehicle::checked_seat(), parked, entry,
+                        local_test && !entry && test_action(action) && !action.driver()))
                 && why.passes("stick_context",
                     crate::native_actions::right_stick_context(|| crate::vehicle::Seat::None)
                         == crate::native_actions::StickContext::Idle);
@@ -388,6 +397,13 @@ impl Rig {
             let can_wake = !can_pan && allowed(Action::Wake, false, &Refusal::default());
             let can_nudge = !can_pan && allowed(Action::Nudge, false, &Refusal::default());
             tracing::info!(frame, can_wake, can_nudge, director, "Jjamppong isolated wake v1");
+            let (locked, recent) = crate::mouselook::qa_look_state();
+            let legacy_lock = crate::mouselook::camera_locked_for_minigame();
+            let seat = crate::vehicle::checked_seat();
+            let diag = Refusal::default();
+            let _ = allowed(if phase == 2 { Action::Nudge } else { Action::Wake }, false, &diag);
+            let entry_status = diag.0.get().unwrap_or("ok");
+            tracing::info!(frame, phase, parked, locked, recent, legacy_lock, ?seat, entry_status, "Jjamppong pilot context v1");
         }
         if due {
             self.last_poll = now;
@@ -590,4 +606,29 @@ fn entry_one_shot() {
     assert!(!entry_allowed(Nudge,true,3,Some(Wake)));
     assert_eq!(Wake.sample().left_y, 0.0);
     assert_eq!(Nudge.sample().right_x, 0.0);
+}
+
+// A missing vehicle component is not evidence of being on foot. In the
+// isolated parked fixture, both PNGs must also match the standing reference
+// in the runner before a one-time entry action. Camera-only steps can never
+// send throttle, steering or buttons. A known vehicle always vetoes.
+fn qa_foot(seat: Option<crate::vehicle::Seat>, parked: bool, entry: bool, view_only: bool) -> bool {
+    match seat {
+        Some(crate::vehicle::Seat::None) => true,
+        Some(_) => false,
+        None => parked && (entry || view_only),
+    }
+}
+#[cfg(test)]
+#[test]
+fn known_vehicle_vetoes_parked_entry() {
+    use crate::vehicle::Seat;
+    for seat in [Seat::Driver,Seat::Passenger] {
+        assert!(!qa_foot(Some(seat),true,true,false));
+        assert!(!qa_foot(Some(seat),true,false,true));
+    }
+    assert!(!qa_foot(None,false,true,true));
+    assert!(!qa_foot(None,true,false,false));
+    assert!(qa_foot(None,true,true,false));
+    assert!(qa_foot(Some(Seat::None),false,false,false));
 }

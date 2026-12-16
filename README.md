@@ -55,3 +55,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 |---|---|---|---:|---:|---:|
 | [01](trials/01/) | PLAYER 자동 선택 검증 | 일부 확인 | — | — | — |
 | [02](trials/02/) | 연출 시점에서 추가 입력 제한 | 일부 확인 | — | — | — |
+| [03](trials/03/) | 게임 내부 패드로 좌우 회전 확인 | 일부 확인 | — | — | — |
