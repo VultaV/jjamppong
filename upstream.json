@@ -2,7 +2,7 @@
   "repository": "https://github.com/skuza-oss/vodka",
   "tag": "v0.7.2",
   "commit": "eeb86aeed707beb080e1be68b2aec411ac8d9cbd",
-  "sourceSha256": "8cd3b03d0af50e4ab67bd49b6f61d127a33064cf7be1e2c41e71d10d8c2f20c0",
+  "sourceSha256": "c84fdb8b117c170f48e986acd015ca84fd74331a0aa89e3bad30af29587b6c1b",
   "originalFiles": [
     ".cargo/config.toml",
     ".gitignore",
@@ -25,6 +25,7 @@
     "apps/larp/src/mips.rs",
     "apps/larp/src/mods.rs",
     "apps/larp/src/pieces.rs",
+    "apps/larp/src/run.rs",
     "apps/larp/src/shader.rs",
     "apps/larp/src/subrender.rs",
     "apps/larp/src/translate.rs",
@@ -385,6 +386,9 @@
     "crates/larp-ultrawide/CREDITS.txt",
     "crates/larp-ultrawide/Cargo.toml",
     "crates/larp-ultrawide/UPSTREAM-CHANGELOG.md",
+    "crates/larp-ultrawide/src/lib.rs",
+    "crates/larp-ultrawide/src/options.rs",
+    "crates/larp-ultrawide/src/patches.rs",
     "crates/larp-ultrawide/src/sys.rs",
     "crates/larp-ultrawide/src/tiles.rs",
     "crates/larp-ultrawide/src/window.rs",
@@ -943,7 +947,6 @@
   "overlayFiles": [
     "apps/larp/src/hooks.rs",
     "apps/larp/src/main.rs",
-    "apps/larp/src/run.rs",
     "crates/larp-game/src/settings.rs",
     "crates/larp-gpu/src/barriers.rs",
     "crates/larp-gpu/src/capture.rs",
@@ -1010,9 +1013,6 @@
     "crates/larp-shader/src/emit/host.rs",
     "crates/larp-shader/src/emit/lower.rs",
     "crates/larp-shader/src/emit/mod.rs",
-    "crates/larp-shader/src/lib.rs",
-    "crates/larp-ultrawide/src/lib.rs",
-    "crates/larp-ultrawide/src/options.rs",
-    "crates/larp-ultrawide/src/patches.rs"
+    "crates/larp-shader/src/lib.rs"
   ]
 }
