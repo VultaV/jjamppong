@@ -8865,6 +8865,7 @@ impl Host {
         if let Err(e) = unsafe { self.queues[queue].Wait(&self.copy_fence, value) } {
             fail(format_args!("a host queue could not be told to wait for the copy queue ({e})"));
         }
+        flight40::copy(queue, value);
         COPY_WAITS[1].fetch_add(1, Ordering::Relaxed);
         crate::cardzones::behind(queue, crate::cardzones::WAIT_COPY);
     }
@@ -10760,7 +10761,7 @@ impl Host {
                     list.Close()?;
                     crate::residency::execute(&self.queues[crate::queues::GRAPHICS], &[Some(list.cast()?)]);
                     self.card_sent(crate::queues::GRAPHICS);
-                    let value = self.signal(submitted, crate::queues::GRAPHICS)?;
+                    let value = self.signal(submitted, crate::queues::GRAPHICS, flight40::Info { kind: flight40::READBACK, lists: 1, runs: 0, ordinal: 0 })?;
                     self.fences[crate::queues::GRAPHICS].SetEventOnCompletion(value, self.event)?;
                     let was_working = working(false);
                     wait_card(self.event, "a submission waited for at once");
@@ -10830,6 +10831,7 @@ impl Host {
             fail(format_args!("a host queue could not be told to wait for the other ({e})"));
         }
         waited[queue] = value;
+        flight40::other(queue, value);
         crate::queues::waited(queue, why);
         crate::cardzones::behind(queue, crate::cardzones::WAIT_OTHER);
         // For the card's clock: the queue stands at this wait once what
@@ -10857,11 +10859,12 @@ impl Host {
 
     /// Signals host queue `queue`'s fence behind what was sent to it: the
     /// value (`submitted` is the submission lock's).
-    fn signal(&self, submitted: &mut [u64; 2], queue: usize) -> windows::core::Result<u64> {
+    fn signal(&self, submitted: &mut [u64; 2], queue: usize, info: flight40::Info) -> windows::core::Result<u64> {
         submitted[queue] += 1;
         let value = submitted[queue];
         // SAFETY: our queue and its fence.
         unsafe { self.queues[queue].Signal(&self.fences[queue], value) }?;
+        flight40::note(self, queue, value, info);
         self.signalled[queue].store(value, Ordering::Release);
         Ok(value)
     }
@@ -10875,6 +10878,7 @@ impl Host {
         submitted: &mut [u64; 2],
         queue: usize,
         lists: &[Option<ID3D12CommandList>],
+        info: flight40::Info,
     ) -> windows::core::Result<u64> {
         // (None where every list of the submission was left out: then only
         // the signal is sent.)
@@ -10893,7 +10897,7 @@ impl Host {
         }
         #[cfg(not(feature = "diagnostics"))]
         crate::queues::sent(queue, false);
-        self.signal(submitted, queue)
+        self.signal(submitted, queue, info)
     }
 
     /// [`Host::send_lists`] in groups: `lists` up to each of `ends` (places
@@ -10909,6 +10913,7 @@ impl Host {
         submitted: &mut [u64; 2],
         queue: usize,
         lists: &[Option<ID3D12CommandList>],
+        runs: usize,
         ends: &[usize],
     ) -> windows::core::Result<(Vec<u64>, u64)> {
         let actions = plan_group_actions(ends);
@@ -10920,7 +10925,7 @@ impl Host {
                     crate::cardzones::sending(self, queue);
                     // SAFETY: closed lists and our queue.
                     unsafe { crate::residency::execute(&self.queues[queue], &lists[a..b]) };
-                    marks.push(self.signal(submitted, queue)?);
+                    marks.push(self.signal(submitted, queue, flight40::Info { kind: flight40::INTERMEDIATE, lists: b - a, runs: runs, ordinal: marks.len() as u64 })?);
                     crate::queues::marked(queue);
                     start = b;
                 }
@@ -10929,12 +10934,12 @@ impl Host {
                     marks.push(prev);
                 }
                 GroupAction::SignalEmpty => {
-                    marks.push(self.signal(submitted, queue)?);
+                    marks.push(self.signal(submitted, queue, flight40::Info { kind: flight40::EMPTY, lists: 0, runs: runs, ordinal: marks.len() as u64 })?);
                     crate::queues::marked(queue);
                 }
             }
         }
-        let last = self.send_lists(submitted, queue, &lists[start..])?;
+        let last = self.send_lists(submitted, queue, &lists[start..], flight40::Info { kind: flight40::TAIL, lists: lists.len() - start, runs: runs, ordinal: marks.len() as u64 })?;
         Ok((marks, last))
     }
 
@@ -11010,7 +11015,7 @@ impl Host {
         if !self.sends_made.swap(false, Ordering::Relaxed) || !late {
             return;
         }
-        match self.signal(submitted, crate::queues::GRAPHICS) {
+        match self.signal(submitted, crate::queues::GRAPHICS, flight40::Info { kind: flight40::UPLOAD, lists: 0, runs: 0, ordinal: 0 }) {
             Ok(value) => self.sends_at.store(value, Ordering::Release),
             Err(e) => fail(format_args!("the sends to the graphics queue could not be followed by a signal ({e})")),
         }
@@ -12018,7 +12023,7 @@ impl Host {
                 // Skipping this wait on `own` lets a 0.05 ms Present finish and
                 // reset/free copy-queue allocators & buffers mid-DMA (0x887A0006).
                 self.behind_copies(queue);
-                self.send_groups(&mut submitted, queue, &lists, &ends)
+                self.send_groups(&mut submitted, queue, &lists, runs.len(), &ends)
             });
             cut_executed.fire();
             self.card_sent(queue);
@@ -12120,7 +12125,7 @@ impl Host {
             let started = std::time::Instant::now();
             // SAFETY: closed lists; the fence and event are ours.
             unsafe {
-                let waited = self.send_lists(&mut submitted, crate::queues::GRAPHICS, group).and_then(|value| {
+                let waited = self.send_lists(&mut submitted, crate::queues::GRAPHICS, group, flight40::Info { kind: flight40::SYNC, lists: group.len(), runs: runs.len(), ordinal: 0 }).and_then(|value| {
                     self.card_sent(crate::queues::GRAPHICS);
                     self.fences[crate::queues::GRAPHICS].SetEventOnCompletion(value, self.event).map(|_| value)
                 });
@@ -15968,6 +15973,7 @@ impl Meter {
         #[cfg(feature = "diagnostics")]
         crate::copystat::presented();
         self.frames += 1;
+        flight40::boot();
         #[cfg(feature = "diagnostics")]
         {
             self.copy_stats_frames += 1;
@@ -19793,6 +19799,7 @@ fn jjam_relay_slow(host: &Host, queue: usize, target: u64) {
         host.tiles_sent.load(Ordering::Acquire),
     ];
     tracing::warn!("{}", jjam_relay_line(queue, target, done, sent, started(), finished()));
+    if queue < 2 { flight40::slow(host, queue, target, "slow"); }
 }
 
 #[cfg(test)]
@@ -19832,3 +19839,5 @@ mod jjam_relay_tests {
         assert!(jjam_relay_line(77, 1, [1; 4], [1; 4], 1, 0).contains("queue=unknown target=1 state=invalid "));
     }
 }
+
+mod flight40;

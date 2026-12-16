@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {page40} from './lmb-page40.mjs';
+const src=readFileSync(new URL('../bench-lmb-profile/crates/larp-gpu/src/residency.rs',import.meta.url),'utf8');
+const eol=src.includes('\r\n')?'\r\n':'\n';
+const patched=page40(src);
+const fragment=readFileSync(new URL('./lmb-page40.rs',import.meta.url),'utf8').trimEnd().replaceAll('\r\n','\n').replaceAll('\n',eol);
+test('40 observes only successful GPU paging waits and preserves all other bytes',()=>{
+ assert(patched.endsWith(eol+fragment+eol));
+ const body=patched.slice(0,-fragment.length-2*eol.length);
+ const a=body.split(eol),b=src.split(eol);
+ const extra=a.filter(l=>!b.includes(l));
+ assert.deepEqual(extra.map(l=>l.trim()),['page40_ordinal: [u64; PAGE40_QUEUES],','page40_ordinal: [0; PAGE40_QUEUES],','page40_record(key, &mut e.page40_ordinal);']);
+ assert.deepEqual(a.filter(l=>!extra.includes(l)),b);
+ assert.match(body,/queue\.Wait\(&e\.fence, e\.value\) \} \{\s+Ok\(\(\)\) => \{\s+e\.waited\.push\(key\);\s+page40_record\(key, &mut e\.page40_ordinal\);/);
+ assert.throws(()=>page40(src+' '));
+ assert.throws(()=>page40(patched));
+});
+test('40 uses counters alone in the hot path and a bounded, non-blocking paging survey on slow waits',()=>{
+ const rust=fragment.split('#[cfg(test)]')[0];
+ const slow=rust.slice(rust.indexOf('pub(crate) fn page40_slow('));
+ const hot=rust.slice(0,rust.indexOf('pub(crate) fn page40_slow('));
+ assert.doesNotMatch(hot,/PAGING\.|GetCompletedValue|tracing::|Vec::|\.clone\(\)/);
+ assert.doesNotMatch(rust,/\.Wait\(|\.Signal\(|\.SetEventOnCompletion\(|\.lock\(|\.unwrap\(|\.expect\(|\bprune\(/);
+ assert.match(slow,/PAGING\.try_lock\(\)/);
+ assert.match(slow,/take\(PAGE40_SCAN\)/);
+ assert.match(slow,/refs\.len\(\) == PAGE40_LIMIT/);
+ assert.match(slow,/if e\.waited\.contains\(&key\) \{/);
+ assert.match(slow,/TryLockError::WouldBlock/);
+ assert.match(slow,/TryLockError::Poisoned/);
+ assert.match(slow,/truncated = seen < p\.pending\.len\(\);/);
+ assert.doesNotMatch(slow.slice(slow.indexOf('tracing::warn!')),/\bkey\b|as_raw|\.fence/);
+});
