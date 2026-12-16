@@ -59,6 +59,7 @@ use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
 use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
 mod packing;
+pub(crate) mod release_delay;
 
 fn geometry_heap() -> Option<u64> {
     static SIZE: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
@@ -628,6 +629,9 @@ fn put_back(kind: Kind, heap: usize, at: u64, len: u64) {
         retire.and_then(|i| pool.heaps[i].take())
     };
     // Dropped outside the lock: the host's release of the heap.
+    let released = if kind == Kind::CardTilesFixed {
+        released.and_then(release_delay::offer)
+    } else { released };
     release(kind, released);
 }
 

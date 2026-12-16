@@ -102,3 +102,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [47](trials/47/) | 상세 GPU 계측을 끄고 FSR Quality 재측정 | 측정 | 36.655 | 34.745 | 28.258 |
 | [48](trials/48/) | 상세 GPU 계측을 끄고 네이티브 4K 재측정 | 측정 | 26.578 | 25.320 | 39.120 |
 | [49](trials/49/) | 작은 복사 병합 간격 변경 후 GPU 중단 기록 | GPU 장치 손실 | — | — | — |
+| [50](trials/50/) | 분리된 RT 힙의 반환 지연을 하드웨어에서 검증 | 하드웨어 시험 | — | — | — |

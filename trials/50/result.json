@@ -1,0 +1,14 @@
+{
+  "trial": 50,
+  "status": "hardware-only",
+  "sourceSha256": "0319850248fbf2025c29ff9c31a44b175b53cedcd519a8002c17866b2d435ee9",
+  "measurement": null,
+  "hardwareTest": {
+    "gpu": "RX 9070 XT",
+    "passed": 4,
+    "total": 4,
+    "peakExtraMiB": 192,
+    "releasedHeaps": 48,
+    "gameRun": false
+  }
+}

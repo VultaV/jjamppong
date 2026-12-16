@@ -785,6 +785,7 @@ fn sweep() {
     crate::drivercache::start();
     crate::shadow::let_go_idle();
     crate::heaps::trim_idle_card_spare();
+    crate::heaps::release_delay::report();
     crate::ownedslab::trim_idle();
     let finished = finished();
     crate::shadow::trim_uploads(finished, now);
@@ -1095,6 +1096,7 @@ pub(crate) fn retire<T: 'static>(object: T) {
 /// Drops what waited for submissions up to `finished`.
 fn bury(finished: u64) {
     sweepfree::bury(finished);
+    crate::heaps::release_delay::drain(finished);
     let done: Vec<(u64, Retired)> = {
         let mut retired = RETIRED.lock().unwrap_or_else(|e| e.into_inner());
         if retired.is_empty() {
