@@ -1,0 +1,28 @@
+{
+  "trial": 95,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 12,
+    "failed": 0,
+    "hardwareRuns": 1,
+    "trackedLists": 62,
+    "selected": 348,
+    "missing": 0,
+    "unsubmitted": 0,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-confirm95.mjs": "abda8f7c1ef902611cb6e25148a4367fef4adb5a274dc0d0fad9c5ff5b0819d0",
+    "goal-road/lmb-confirm95.test.mjs": "76ac0bdc59d934ab5e14a074ed96cbc1db5548ed35028623c519ca10705e1778",
+    "goal-road/lmb-defer95-source.mjs": "3bc72ebf35ec1187bcd6ee8d069b4cfe0ec10f5ee2ab9e6723c9c273984a6dd0",
+    "goal-road/lmb-defer95.mjs": "a9dfdcbb81aa5fad6ee5efbf87249c6af765a36db3cb7006de8c4616ad41320a",
+    "goal-road/lmb-defer95.test.mjs": "9dce14d255f8a957d6c10a3269a5c150486f49ce2d8c5b6d6183d0e42d81c393",
+    "goal-road/lmb-order85.mjs": "e786fa1f104b12a1653825c147e8e88cafcdf07e7259582d1a4fca5cbbb27fc5",
+    "goal-road/lmb-order85.test.mjs": "51a4a86fb96b5b484f4377e4813eded1aa80427280726d94305d1b58f3c74909",
+    "goal-road/lmb-sent93.mjs": "c7567413066a8ce78672a2e7a6dba7a93dddd397327f6603e780bee053f777f3",
+    "goal-road/lmb-sent93.test.mjs": "cf4c7b23e11b18f3ae698d3a66205727d5d84452c9ff2d4265f81531cc2351fe"
+  }
+}

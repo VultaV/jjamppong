@@ -49,6 +49,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 
 [94차 분석기](goal-road/lmb-cfg94.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 그림자 셰이더에서 광선 조회를 중단한 다음 어느 분기를 실행하는지 비교합니다. [검증 결과와 한계](trials/94/README.md)
 
+[95차 패치](goal-road/lmb-defer95-source.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반의 93차 격리 소스에서 초기 RT 조회를 포함한 명령 목록의 번역 시점을 조정합니다. 기존 제출 순서와 보호 검사를 유지합니다. [검증 결과와 한계](trials/95/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -145,3 +147,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [87](trials/87/) | 합성 간접광 셰이더의 GPU 실행 시간을 순서별로 대조 | 분석 도구 검증 | — | — | — |
 | [89](trials/89/) | 간접광 셰이더 교차 측정의 횟수와 GPU 시간 대조 | 분석 도구 검증 | — | — | — |
 | [94](trials/94/) | 그림자 셰이더의 광선 조회 종료 경로 검사 | 분석 도구 검증 | — | — | — |
+| [95](trials/95/) | 초기 RT 소비 목록의 번역 지연과 제출 순서 확인 | 격리 실험 검증 | — | — | — |
