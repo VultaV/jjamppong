@@ -1,0 +1,19 @@
+{
+  "trial": 87,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 16,
+    "failed": 0,
+    "hardwareRuns": 2,
+    "workloads": 6,
+    "pairs": 576,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-timing87.mjs": "6f615f929d7f1858f2e060da1a012d04e90d5fda14609a1ddaf78f5cc9255f6a",
+    "goal-road/lmb-timing87.test.mjs": "b07afe837533d6259a35b8d105ca0f8dc5a2eb7d0273bb2507ec415b6cdd6d81"
+  }
+}
