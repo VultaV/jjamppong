@@ -1,0 +1,25 @@
+{
+  "trial": 53,
+  "status": "hardware-only",
+  "sourceSha256": "0201de6079536f1895f6093c4477c24d52e56797fdf582a0cae4f59b88191c09",
+  "parentSourceSha256": "0319850248fbf2025c29ff9c31a44b175b53cedcd519a8002c17866b2d435ee9",
+  "measurement": null,
+  "hardwareTest": {
+    "gpu": "RX 9070 XT",
+    "passed": 4,
+    "total": 4,
+    "generationsChecked": 196,
+    "ticketsChecked": 440,
+    "gameRun": false
+  },
+  "rustTest": {
+    "settings": [
+      0,
+      1
+    ],
+    "passedPerSetting": 178,
+    "failed": 0,
+    "ignoredPerSetting": 8
+  },
+  "localProofSha256": "56dfeb159f2736e622a05efb45ef76a1daa85fdbf0290ed36d94d29fc0023478"
+}

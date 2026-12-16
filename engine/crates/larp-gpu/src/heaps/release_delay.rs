@@ -1,7 +1,7 @@
 //! Experimental extra lifetime for detached, empty fixed tile heaps only.
 //! Existing tile unmapping, submission fences and pool reuse are unchanged.
 //! This is not a fence. Do not use this to authorize early tile reclamation.
-use super::{FIXED_TILE_HEAP, Heap, Kind};
+use super::{FIXED_TILE_HEAP, Heap, Kind, ledger::{mark, Step}};
 use std::sync::{
     Mutex, OnceLock,
     atomic::{AtomicU64, Ordering::Relaxed},
@@ -85,7 +85,11 @@ fn enabled() -> bool {
 // Called after removal from the pool under its lock and after dropping that lock.
 // Fresh cached headroom only. Neither a DXGI query nor a fence wait here.
 pub(super) fn offer(heap: Heap) -> Option<Heap> {
-    if !enabled() || heap.size != FIXED_TILE_HEAP || !heap.empty() {
+    if heap.size != FIXED_TILE_HEAP { return Some(heap); }
+    let g = heap.generation;
+    if !enabled() { mark(g, Step::Off, [0; 2]); return Some(heap); }
+    if !heap.empty() {
+        mark(g, Step::Nonempty, [0; 2]);
         return Some(heap);
     }
     let slack = crate::cardmem::rt_idle_slack();
@@ -93,9 +97,11 @@ pub(super) fn offer(heap: Heap) -> Option<Heap> {
     let frame = crate::queue::presented();
     let Ok(mut q) = PENDING.try_lock() else {
         BUSY.fetch_add(1, Relaxed);
+        mark(g, Step::Busy, [start, frame]);
         return Some(heap);
     };
-    q.offer(
+    let prior = (q.full, q.stale);
+    let outcome = q.offer(
         Entry {
             size: heap.size,
             item: heap,
@@ -103,7 +109,14 @@ pub(super) fn offer(heap: Heap) -> Option<Heap> {
             frame,
         },
         slack,
-    )
+    );
+    let step = if outcome.is_none() { Step::Held }
+        else if q.full != prior.0 { Step::Full }
+        else if q.stale != prior.1 { Step::Stale }
+        else { Step::Pressure };
+    // Publish while we still own the queue. No formatting or I/O inside this lock.
+    mark(g, step, [start, frame]);
+    outcome
 }
 
 pub(crate) fn drain(done: u64) {
@@ -118,6 +131,7 @@ pub(crate) fn drain(done: u64) {
         };
         let Some(e) = row else { break };
         // Preserve the original accounting and the release-generation marker.
+        mark(e.item.generation, Step::Drain, [done, frame]);
         super::release(Kind::CardTilesFixed, Some(e.item));
         PENDING
             .lock()

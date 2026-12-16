@@ -1245,6 +1245,7 @@ pub(crate) fn log_removal_context() {
     // do not own a safe list snapshot. Never inspect registries here.
     if dred_hw_on() && let Some(h) = host() {
         let raw = h.removal_report(None);
+        crate::heaps::ledger::emit("raw", &raw);
         tracing::error!("Jjamppong removal DRED v1{raw}");
     }
     crate::tile_log::dump();
@@ -1792,6 +1793,7 @@ pub(crate) fn fail(what: std::fmt::Arguments) -> ! {
         // SAFETY: a plain query.
         if let Err(e) = unsafe { host.device.GetDeviceRemovedReason() } {
             removed = true;
+            crate::heaps::ledger::emit("fail", &text);
             text.push_str(&format!("; device removed: {e}"));
             log_removal_context();
         }
@@ -1841,6 +1843,12 @@ fn vkd3d_reports_faults() -> Option<String> {
 // Retain the first initialization failure. Optional consumers may decline
 // GPU work, but the title cannot run its mandatory texture readbacks.
 static HOST: OnceLock<Result<Host, String>> = OnceLock::new();
+
+// Independent CPU samples of queue Signal successes. Never initialize HOST here.
+pub(crate) fn fixed_signals() -> Option<[u64; 2]> {
+    let h = HOST.get()?.as_ref().ok()?;
+    Some(std::array::from_fn(|q| h.signalled[q].load(Ordering::Acquire)))
+}
 
 #[cfg(test)]
 pub(crate) fn hardware_host_attempted() -> bool {
@@ -10567,6 +10575,7 @@ impl Host {
                     // not known here, so all are named. (With the fault
                     // report on, fences stay blocked and the wait for the
                     // first unfinished flight names it, [`wait_card`].)
+                    crate::heaps::ledger::emit("relay", "");
                     say_flights(&flights, "landing at the removal", 3, true);
                     let runs: Vec<&HostList> = flights.iter().flat_map(|f| f.order.iter().map(|&i| f.lists[i].host())).collect();
                     fail(format_args!(

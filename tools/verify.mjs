@@ -6,14 +6,29 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const trials = fs.readdirSync(path.join(root, 'trials')).filter(n => /^\d{2}$/.test(n)).sort();
-assert(trials.length > 0);
+const accepted = [53];
+const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
+  .map(id => String(id).padStart(2, '0'));
+const trials = fs.readdirSync(path.join(root, 'trials')).sort();
+assert.deepEqual(trials, expected, 'Missing or unlisted trial');
 let measured = 0;
-for (const [i, n] of trials.entries()) {
-  assert.equal(n, String(i + 1).padStart(2, '0'));
+for (const n of trials) {
   const base = 'trials/' + n + '/';
   const r = JSON.parse(read(base + 'result.json'));
-  assert.equal(r.trial, i + 1);
+  assert.equal(r.trial, Number(n));
+  if (accepted.includes(r.trial)) {
+    assert(['hardware-only', 'measured', 'tooling'].includes(r.status));
+    const previous = trials[trials.indexOf(n) - 1];
+    assert.equal(r.parentSourceSha256, JSON.parse(read('trials/' + previous + '/result.json')).sourceSha256);
+    if (r.status === 'hardware-only') {
+      const h = r.hardwareTest;
+      assert.equal(h.gameRun, false);
+      assert(Number.isInteger(h.total) && h.total > 0);
+      assert.equal(h.passed, h.total);
+      assert.equal(r.rustTest.failed, 0);
+      assert(r.rustTest.passedPerSetting > 0);
+    }
+  }
   assert.match(r.sourceSha256, /^[0-9a-f]{64}$/);
   assert(read('README.md').includes('(' + base + ')'));
   assert(read(base + 'README.md').includes(r.sourceSha256));

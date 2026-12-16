@@ -60,6 +60,7 @@ use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
 mod packing;
 pub(crate) mod release_delay;
+pub(crate) mod ledger;
 
 fn geometry_heap() -> Option<u64> {
     static SIZE: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
@@ -642,7 +643,9 @@ fn release(kind: Kind, released: Option<Heap>) {
         }
         crate::hostmem::heap_of_pieces_gone(kind.place(), h.size);
         COUNT[3].fetch_add(1, Ordering::Relaxed);
+        let fixed = (kind == Kind::CardTilesFixed && h.size == FIXED_TILE_HEAP).then_some(h.generation);
         drop(h);
+        if let Some(g) = fixed { ledger::mark(g, ledger::Step::Dropped, [0; 2]); }
     }
 }
 
@@ -681,6 +684,9 @@ pub(crate) fn trim_idle_card_spare() {
         })
     };
     for (kind, spare) in released {
+        if kind == Kind::CardTilesFixed && let Some(h) = &spare && h.size == FIXED_TILE_HEAP {
+            ledger::mark(h.generation, ledger::Step::Trim, [0; 2]);
+        }
         release(kind, spare);
     }
 }

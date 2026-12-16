@@ -52,6 +52,9 @@ pub(crate) enum Event {
     RefitConflict,
 }
 
+// Non-initializing read only. A returned pool tile has already called note().
+pub(crate) fn active() -> bool { matches!(LOG.get(), Some(Some(_))) }
+
 pub(crate) fn note(event: Event, key: [u64; 4], buffer: u64, chunk: u32, class: usize) {
     let Some(log) = LOG.get_or_init(|| {
         (std::env::var("JJAM_TILE_LOG").as_deref() == Ok("1")).then(|| Journal::new(LIMIT))
