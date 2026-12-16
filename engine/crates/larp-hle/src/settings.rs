@@ -962,6 +962,42 @@ pub unsafe fn applying(block: *mut u8) {
     // SAFETY: the caller's block, writable.
     unsafe { ui_layout(block, first) };
     if first {
+        // One snapshot, no writes. Observe only the already validated title settings block.
+        for o in &s.opts {
+            if !matches!(o.def.key,
+                  "rt_directional_shadows"
+                | "rt_local_shadows"
+                | "rt_lod_light_shadows"
+                | "rt_dynamic_shadows"
+                | "directional_shadow_quality"
+                | "local_shadow_quality"
+                | "shadow_soft_shadows"
+                | "directional_screen_space_shadow_quality"
+                | "global_illumination_quality"
+                | "lighting_quality"
+                | "reflection_quality"
+                | "mirror_quality"
+                | "bvh_quality"
+                | "texture_quality"
+                | "texture_streaming_quality"
+                | "volumetrics_quality"
+                | "volumetrics_lighting_quality"
+                | "water_quality"
+                | "water_reflection_ssr"
+                | "water_lighting_quality"
+                | "water_simulation_quality"
+                | "water_surface_wave_sim_quality"
+                | "timecycle_quality"
+            ) { continue; }
+            // SAFETY: the caller holds the settings block for this entire apply.
+            let observed = unsafe { get(block.cast_const(), o.def.target) };
+            if let (Some(initial), Some(effective)) = (o.title, observed) {
+                println!("Jjamppong first quality {} initial={} actual={} override={} initial_name={} actual_name={}",
+                    o.def.key, initial, effective, o.written().is_some(), o.number(initial), o.number(effective));
+            } else {
+                println!("Jjamppong first quality {} missing", o.def.key);
+            }
+        }
         println!(
             "settings       the title's first settings apply: {}",
             if ours.is_empty() {
