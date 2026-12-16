@@ -7,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort();
@@ -26,6 +26,14 @@ for (const n of trials) {
       assert.equal(r.sourceSha256, r.parentSourceSha256);
       assert.deepEqual(r.checks, {"syntheticPassed":5,"failed":0,"closedReplays":3,"intervals":32,"frames":4151,"fullyListed":188,"partiallyListed":89,"performanceVerdict":null});
       for (const file of ['goal-road/lmb-stage75.mjs', 'goal-road/lmb-stage75.test.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'), r.sha256[file]);
+      }
+    }
+    if (r.trial === 78) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.sourceSha256, r.parentSourceSha256);
+      assert.deepEqual(r.checks, {"syntheticPassed":9,"failed":0,"closedReplays":1,"intervals":11,"frames":1430,"samplesPerArm":715,"groupTotalsMatched":11,"performanceVerdict":null});
+      for (const file of ['goal-road/lmb-ab78.mjs', 'goal-road/lmb-ab78.test.mjs']) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'), r.sha256[file]);
       }
     }
