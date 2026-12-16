@@ -117,6 +117,7 @@ mod shadow_report;
 mod water_report;
 mod water_interval;
 mod lmb_budget;
+mod tile_log;
 mod lmb_discard;
 mod gitrace;
 mod sampler;

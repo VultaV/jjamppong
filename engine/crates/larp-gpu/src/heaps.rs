@@ -202,6 +202,7 @@ impl Kind {
 }
 
 struct Heap {
+    generation: u64,
     heap: ID3D12Heap,
     /// Its size ([`heap_size_of`] its kind).
     size: u64,
@@ -422,10 +423,10 @@ fn retire_uploads(heaps: Vec<Heap>) {
 /// releases it before. Only misses serialize, and only within the same kind.
 #[track_caller]
 fn take(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usize, u64)> {
-    take_with_policy(device, kind, len, true)
+    take_with_policy(device, kind, len, true).map(|(h, slot, offset, _)| (h, slot, offset))
 }
 
-fn take_with_policy(device: &ID3D12Device, kind: Kind, len: u64, grow_allowed: bool) -> Option<(ID3D12Heap, usize, u64)> {
+fn take_with_policy(device: &ID3D12Device, kind: Kind, len: u64, grow_allowed: bool) -> Option<(ID3D12Heap, usize, u64, u64)> {
     let one = crate::perf_flags::heap_grow_one();
     let tighter = kind == Kind::Card && bounded_fit();
     // Some(None) is a refusal, not a request for more space.
@@ -452,7 +453,7 @@ fn take_with_policy(device: &ID3D12Device, kind: Kind, len: u64, grow_allowed: b
             packing::cut(&mut h.free, at, n, len);
             h.free_bytes -= len;
             h.empty_since = None;
-            let result = (h.heap.clone(), i, at);
+            let result = (h.heap.clone(), i, at, h.generation);
             let ahead = one && kind == Kind::Upload && len >= MOST / 2 && needs_room(pool);
             return Some(Some((result, ahead)));
         }
@@ -495,15 +496,18 @@ fn take_or_grow<T>(
 
 // DRED can report released heaps alongside live ones. Pool slots are reused,
 // so give each named heap a generation shared across all kinds and devices.
-fn heap_name(kind: Kind, size: u64) -> String {
+fn next_generation() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(1);
-    let generation = NEXT.fetch_add(1, Ordering::Relaxed);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+fn heap_name(kind: Kind, size: u64, generation: u64) -> String {
     format!("placed buffer heap {kind:?} gen={generation} bytes={size}")
 }
 
 // A zero reservation installs a whole spare. Failure to make a speculative
 // heap must never blacklist normal allocations.
-fn grow(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usize, u64)> {
+fn grow(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usize, u64, u64)> {
     let size = heap_size_of(kind);
     let free_bytes = size.checked_sub(len)?;
     let desc = D3D12_HEAP_DESC {
@@ -548,12 +552,13 @@ fn grow(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
         CREATED[kind as usize].fetch_add(1, Ordering::Relaxed);
     }
     crate::hostmem::heap_of_pieces(kind.place(), size);
-    crate::host::name(&heap, || heap_name(kind, size));
+    let generation = next_generation();
+    crate::host::name(&heap, || heap_name(kind, size, generation));
     let mut free = BTreeMap::new();
     if free_bytes > 0 {
         free.insert(len, free_bytes);
     }
-    let made = Heap { heap: heap.clone(), size, free, free_bytes, empty_since: (len == 0).then(crate::host::now_ms) };
+    let made = Heap { generation, heap: heap.clone(), size, free, free_bytes, empty_since: (len == 0).then(crate::host::now_ms) };
     let mut pools = pools();
     let pool = &mut pools[kind as usize];
     // A sweep may have run while a speculative CreateHeap was in the driver.
@@ -575,7 +580,7 @@ fn grow(device: &ID3D12Device, kind: Kind, len: u64) -> Option<(ID3D12Heap, usiz
             pool.heaps.len() - 1
         }
     };
-    Some((heap, number, 0))
+    Some((heap, number, 0, generation))
 }
 
 /// Gives a placed buffer's piece back ([`put_back`]), counted.
@@ -628,6 +633,9 @@ fn put_back(kind: Kind, heap: usize, at: u64, len: u64) {
 
 fn release(kind: Kind, released: Option<Heap>) {
     if let Some(h) = released {
+        if kind == Kind::CardTilesFixed {
+            crate::tile_log::note(crate::tile_log::Event::Released, [h.generation, 0, 0, h.size], 0, 0, 0);
+        }
         crate::hostmem::heap_of_pieces_gone(kind.place(), h.size);
         COUNT[3].fetch_add(1, Ordering::Relaxed);
         drop(h);
@@ -688,7 +696,7 @@ mod tests {
             (Kind::CardTilesFixed, "CardTilesFixed", FIXED_TILE_HEAP),
             (Kind::Card, "Card", HEAP), // A replacement in the same slot.
         ] {
-            let name = heap_name(kind, size);
+            let name = heap_name(kind, size, next_generation());
             let (prefix, rest) = name.split_once(" gen=").unwrap();
             assert_eq!(prefix, format!("placed buffer heap {label}"));
             let (generation, bytes) = rest.split_once(" bytes=").unwrap();
@@ -1088,6 +1096,7 @@ pub(crate) fn buffer(
 /// aliasing barrier there ("the synchronization definition of ExecuteCommandLists is equivalent
 /// to an aliasing barrier", `CreatePlacedResource`), and a buffer needs no initialization.
 pub(crate) struct Tiles {
+    generation: u64,
     heap: ID3D12Heap,
     number: usize,
     at: u64,
@@ -1102,6 +1111,13 @@ unsafe impl Send for Tiles {}
 unsafe impl Sync for Tiles {}
 
 impl Tiles {
+    pub(crate) fn note(&self, event: crate::tile_log::Event, id: u64, c: u32, class: usize) {
+        if self.kind == Kind::CardTilesFixed {
+            let key = [self.generation, self.number as u64, self.at, self.len];
+            crate::tile_log::note(event, key, id, c, class);
+        }
+    }
+
     /// The heap it lies in.
     pub(crate) fn heap(&self) -> &ID3D12Heap {
         &self.heap
@@ -1115,6 +1131,7 @@ impl Tiles {
 
 impl Drop for Tiles {
     fn drop(&mut self) {
+        self.note(crate::tile_log::Event::Returned, 0, 0, 0);
         crate::hostmem::piece_back(self.pool, self.kind.place(), self.len);
         put_back(self.kind, self.number, self.at, self.len);
     }
@@ -1136,9 +1153,9 @@ pub(crate) fn tiles(device: &ID3D12Device, kind: Kind, pool: crate::hostmem::Poo
             _ => {}
         }
     }
-    let (kind, (heap, number, at)) = allocation?;
+    let (kind, (heap, number, at, generation)) = allocation?;
     crate::hostmem::piece(pool, kind.place(), len);
-    Some(Tiles { heap, number, at, len, kind, pool })
+    Some(Tiles { generation, heap, number, at, len, kind, pool })
 }
 
 // Return the actual owner for Tiles::drop. The first attempt has released all locks.

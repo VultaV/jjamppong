@@ -280,6 +280,48 @@ pub(crate) fn whole(class: Class) {
     WHOLE[class as usize].fetch_add(1, Ordering::Relaxed);
 }
 
+fn reserved_width(size: u64, chunk: u64) -> Option<u64> {
+    if chunk == 0 || !chunk.is_multiple_of(TILE) {
+        return None;
+    }
+    let width = size.max(1).checked_next_multiple_of(chunk)?;
+    // Mapping coordinates are measured in tiles, even for multi-tile chunks.
+    (width / TILE <= u64::from(u32::MAX)).then_some(width)
+}
+
+fn span_bounds(width: u64, chunk: u64, at: u64, len: u64) -> Option<(u32, u32)> {
+    let end = at.checked_add(len.max(1))?;
+    if chunk == 0 || end > width {
+        return None;
+    }
+    Some((u32::try_from(at / chunk).ok()?, u32::try_from((end - 1) / chunk).ok()?))
+}
+
+#[test]
+fn jjam_bounds_reserved_width() {
+    assert_eq!(reserved_width(0, TILE), Some(TILE));
+    assert_eq!(reserved_width(TILE + 1, TILE), Some(2 * TILE));
+    assert_eq!(reserved_width(1, 0), None);
+    assert_eq!(reserved_width(1, TILE + 1), None);
+    assert_eq!(reserved_width(u64::MAX, TILE), None);
+    let last = u64::from(u32::MAX) * TILE;
+    assert_eq!(reserved_width(last, TILE), Some(last));
+    assert_eq!(reserved_width(last, 2 * TILE), None);
+}
+
+#[test]
+fn jjam_bounds_span_requires_every_byte() {
+    let width = 2 * TILE;
+    assert_eq!(span_bounds(width, TILE, 0, TILE), Some((0, 0)));
+    assert_eq!(span_bounds(width, TILE, TILE - 1, 2), Some((0, 1)));
+    assert_eq!(span_bounds(width, TILE, TILE, TILE), Some((1, 1)));
+    assert_eq!(span_bounds(width, TILE, width - 1, 0), Some((1, 1)));
+    assert_eq!(span_bounds(width, TILE, width, 0), None);
+    assert_eq!(span_bounds(width, TILE, TILE, TILE + 1), None);
+    assert_eq!(span_bounds(width, TILE, 1, u64::MAX), None);
+    assert_eq!(span_bounds(width, 0, 0, 1), None);
+}
+
 impl Sparse {
     /// A reserved buffer of `size` bytes (on `chunk`, whole tiles) starting in `state`, with
     /// unordered access, nothing mapped. `None` below the tiled resources tier its class needs
@@ -287,13 +329,10 @@ impl Sparse {
     /// whole.
     pub(crate) fn new(size: u64, chunk: u64, state: D3D12_RESOURCE_STATES, class: Class) -> Option<Arc<Sparse>> {
         let host = crate::host::host()?;
-        if tier(&host.device) < class.tier() || chunk == 0 || !chunk.is_multiple_of(TILE) {
+        if tier(&host.device) < class.tier() {
             return None;
         }
-        let width = size.max(1).next_multiple_of(chunk);
-        if width / chunk > u64::from(u32::MAX) {
-            return None;
-        }
+        let width = reserved_width(size, chunk)?;
         let desc = D3D12_RESOURCE_DESC {
             Dimension: D3D12_RESOURCE_DIMENSION_BUFFER,
             Width: width,
@@ -341,11 +380,7 @@ impl Sparse {
     /// where a piece cannot be had: nothing is taken. `None` too for bytes past its end (not
     /// reached: its users' ranges lie in it).
     pub(crate) fn span(self: &Arc<Self>, at: u64, len: u64) -> Option<Span> {
-        if at >= self.width {
-            return None;
-        }
-        let end = (at + len.max(1)).min(self.width);
-        let (first, last) = ((at / self.chunk) as u32, ((end - 1) / self.chunk) as u32);
+        let (first, last) = span_bounds(self.width, self.chunk, at, len)?;
         let host = crate::host::host()?;
         let mut r = registry();
         let Registry { buffers, to_map, idle_stats, .. } = &mut *r;
@@ -354,6 +389,9 @@ impl Sparse {
         let entry = buffers.get_mut(&self.id)?;
         for c in first..=last {
             if let Some(k) = entry.chunks.get_mut(&c) {
+                if k.users == 0 {
+                    k.tiles.note(crate::tile_log::Event::Reuse, self.id, c, self.class as usize);
+                }
                 k.users += 1;
                 if let Some(when) = k.idle_at.take() && measure {
                     let now = *sample.get_or_insert_with(crate::host::now_us);
@@ -363,6 +401,7 @@ impl Sparse {
             }
             match crate::heaps::tiles(&host.device, crate::heaps::Kind::Card, self.class.pool(), self.chunk) {
                 Some(tiles) => {
+                    tiles.note(crate::tile_log::Event::Take, self.id, c, self.class as usize);
                     entry.chunks.insert(c, Chunk { users: 1, tiles, mapped: false, idle_at: None });
                     to_map.insert((self.id, c));
                     HELD[self.class as usize].fetch_add(self.chunk, Ordering::Relaxed);
@@ -400,7 +439,12 @@ impl Drop for Sparse {
             let mut r = registry();
             let Some(entry) = r.buffers.get_mut(&self.id) else { return };
             let before = entry.chunks.len() as u64;
-            entry.chunks.retain(|_, k| k.mapped);
+            entry.chunks.retain(|&c, k| {
+                if !k.mapped {
+                    k.tiles.note(crate::tile_log::Event::Abandoned, self.id, c, self.class as usize);
+                }
+                k.mapped
+            });
             let freed = before - entry.chunks.len() as u64;
             HELD[self.class as usize].fetch_sub(freed * self.chunk, Ordering::Relaxed);
             if entry.chunks.is_empty() {
@@ -455,10 +499,12 @@ fn release(r: &mut Registry, id: u64, first: u32, last: u32) {
             if rt && mode.stats && k.idle_at.is_none() {
                 idle_stats[entry.class as usize].enter(entry.chunk);
             }
+            k.tiles.note(crate::tile_log::Event::Idle, id, c, entry.class as usize);
             k.idle_at = Some(now);
             if split { rt_idle.push_back((now, id, c)); } else { idle.push_back((now, id, c)); }
             added = true;
         } else {
+            k.tiles.note(crate::tile_log::Event::Cancel, id, c, entry.class as usize);
             entry.chunks.remove(&c);
             to_map.remove(&(id, c));
             HELD[entry.class as usize].fetch_sub(entry.chunk, Ordering::Relaxed);
@@ -526,6 +572,7 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
                 continue;
             }
             k.mapped = true;
+            k.tiles.note(crate::tile_log::Event::MapPlan, id, c, e.class as usize);
             geometry |= e.class == Class::Geometry;
             let tiles = (e.chunk / TILE) as u32;
             maps.push(Op {
@@ -549,6 +596,8 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
                 continue;
             }
             let Some(k) = e.chunks.remove(&c) else { continue };
+            let reason = if early { crate::tile_log::Event::EarlyNull } else { crate::tile_log::Event::IdleNull };
+            k.tiles.note(reason, id, c, e.class as usize);
             if early { batch.accepted(e.chunk); }
             if measure && e.class != Class::Geometry {
                 idle_stats[e.class as usize].schedule(e.chunk, early);
@@ -566,6 +615,7 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
             let Some(e) = buffers.remove(&id) else { continue };
             let (tiles, class) = ((e.chunk / TILE) as u32, e.class as usize);
             for (c, k) in e.chunks {
+                k.tiles.note(crate::tile_log::Event::DeadNull, id, c, class);
                 if measure && e.class != Class::Geometry && k.idle_at.is_some() {
                     idle_stats[class].end(e.chunk);
                 }
@@ -584,9 +634,11 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
     }
     if !unmaps.is_empty() {
         host.tiles_send(true, |queue| update(queue, &mut unmaps));
+        crate::tile_log::note(crate::tile_log::Event::NullSent, [0; 4], 0, 0, 0);
     }
     if !maps.is_empty() {
         host.tiles_send(false, |queue| update(queue, &mut maps));
+        crate::tile_log::note(crate::tile_log::Event::MapSent, [0; 4], 0, 0, 0);
     }
     if geometry || (idle_geometry && host.tiles_after_copies()) {
         host.geometry_tiles_sent();

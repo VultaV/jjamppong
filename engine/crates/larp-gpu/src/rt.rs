@@ -1208,6 +1208,19 @@ impl<T> Versions<T> {
         self.pending.iter().rev().find(|g| g.list == list).or(self.submitted.as_ref())
     }
 
+    // An earlier same-list write runs first. Otherwise a foreign writer
+    // can still be cancelled. A submitted source is needed as the fallback.
+    fn refit_candidates_agree(&self, list: u64, same: impl Fn(&T, &T) -> bool) -> bool {
+        let Some(latest) = self.latest() else { return false };
+        if self.pending.last().is_some_and(|p| p.list == list && p.build == latest.build) {
+            return true;
+        }
+        let Some(anchor) = self.for_list(list) else { return false };
+        let agrees = |g: &Arc<Generation<T>>| g.allocation == latest.allocation && same(&g.data, &latest.data);
+        agrees(anchor) && self.pending.iter().filter(|p| p.list != list).all(agrees)
+    }
+
+    #[inline]
     fn readers(&self) -> impl Iterator<Item = &Arc<Generation<T>>> {
         self.pending.iter().chain(self.submitted.iter())
     }
@@ -1257,6 +1270,31 @@ type Structures = BTreeMap<u64, Versions>;
 #[cfg(test)]
 mod generation_tests {
     use super::{COPY_ACCESS, CopyAccess, CopySource, Generation, ListAccess, Versions, copy_plan};
+
+    #[test]
+    fn jjam_refit_foreign_writer_can_be_cancelled() {
+        let mut v = Versions::<(u64, u64)>::new();
+        let a = v.record_on((128, 1), false, 1);
+        v.submit(&a, false).unwrap();
+        let b = v.record_on((64, 2), false, 2);
+        assert!(v.refit_candidates_agree(2, PartialEq::eq));
+        assert!(!v.refit_candidates_agree(3, PartialEq::eq));
+        assert_eq!(v.latest().unwrap().data, (64, 2));
+        v.take_pending(&b).unwrap();
+        assert_eq!(v.latest().unwrap().data, (128, 1));
+        assert!(v.refit_candidates_agree(3, PartialEq::eq));
+        v.record_on((128, 1), false, 4);
+        assert!(v.refit_candidates_agree(3, PartialEq::eq));
+        v.record_on((128, 1), true, 5);
+        assert!(!v.refit_candidates_agree(3, PartialEq::eq));
+    }
+    #[test]
+    fn jjam_refit_no_foreign_only_anchor() {
+        let mut v = Versions::<u64>::new();
+        v.record_on(64, false, 1);
+        assert!(!v.refit_candidates_agree(2, PartialEq::eq));
+        assert!(v.refit_candidates_agree(1, PartialEq::eq));
+    }
     use std::sync::Arc;
 
     #[test]
@@ -2585,6 +2623,31 @@ pub(crate) fn freed(at: u64) -> bool {
     true
 }
 
+fn block_range(base: u64, len: u64, width: u64, dest: u64, arena: Option<u64>) -> Option<u64> {
+    // The allocator cannot grant the padding up to the resource's rounded width.
+    let end = base.checked_add(len.min(width))?;
+    if !(base..end).contains(&dest) {
+        return None;
+    }
+    let range = arena.unwrap_or(if dest == base { len } else { 0 });
+    (range <= end - dest).then_some(range)
+}
+
+#[test]
+fn jjam_bounds_rt_block_and_arena() {
+    let range = |at, handed| block_range(1024, 768, 1024, at, handed);
+    assert_eq!(range(1024, None), Some(768));
+    assert_eq!(range(1280, None), Some(0));
+    assert_eq!(range(1280, Some(0)), Some(0));
+    assert_eq!(range(1280, Some(512)), Some(512));
+    assert_eq!(range(1280, Some(513)), None);
+    assert_eq!(range(1024, Some(u64::MAX)), None);
+    assert_eq!(range(1023, Some(1)), None);
+    assert_eq!(range(1792, Some(0)), None);
+    assert_eq!(block_range(1024, 768, 512, 1280, Some(257)), None);
+    assert_eq!(block_range(u64::MAX - 1, 2, 2, u64::MAX - 1, Some(1)), None);
+}
+
 /// The block a structure the title allocated at `dest` lies in, and the size of the range the
 /// title gave it: the arena's size entry for an address in the arena's block (0 for one it did
 /// not hand out), the block's size for a block's own address, else 0; with the block's
@@ -2596,17 +2659,10 @@ fn range_at(dest: u64) -> Option<(ID3D12Resource, u64, Option<(Arc<Sparse>, u64)
     let handed = if in_arena { crate::bvh::handed_out(dest) } else { 0 };
     let mut b = blocks();
     let (&base, block) = b.by_gpu.range_mut(..=dest).next_back()?;
-    if dest >= base + block.len {
-        return None;
-    }
-    let range = if in_arena {
+    let range = block_range(base, block.len, block.width, dest, in_arena.then_some(handed))?;
+    if in_arena {
         block.arena = true;
-        handed
-    } else if dest == base {
-        block.len
-    } else {
-        0
-    };
+    }
     Some((block.resource.clone(), range, block.sparse.clone().map(|s| (s, dest - base))))
 }
 
@@ -4728,6 +4784,17 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             let m = guard.get_or_insert_with(BTreeMap::new);
             if m.get(&job.dest).map(|s| s.build) != previous.as_ref().map(|s| s.build) {
                 continue;
+            }
+            if updating && let Some(v) = m.get(&job.dest)
+                && !v.pending.is_empty() && !v.refit_candidates_agree(l.id(), |a, b| {
+                    a.gpu == b.gpu && a.size == b.size && a.update_source() == b.update_source()
+                })
+            {
+                // This is a recording-time observation. It does not prove that
+                // the list ran or that the speculative writer was cancelled.
+                let (buffer, chunk, _) = v.span.as_ref().map_or((0, 0, 0), |s| s.chunks());
+                let writer = [v.build, v.list, l.id(), v.size];
+                crate::tile_log::note(crate::tile_log::Event::RefitConflict, writer, buffer, chunk, 1);
             }
             if !job.top
                 && let Some(r) = &range

@@ -65,3 +65,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [10](trials/10/) | 파이프라인 사용 이력을 예열에 반영 | 측정 | 36.913 | 34.898 | 28.322 |
 | [11](trials/11/) | 제어기 재개와 분할 제출 계획 검증 | 측정 | 37.235 | 34.833 | 28.348 |
 | [12](trials/12/) | 실시간 분할 시험 중 GPU 장치 손실 기록 | GPU 장치 손실 | — | — | — |
+| [13](trials/13/) | FSR Quality 시험 사본 준비 | 실행 보류 | — | — | — |
