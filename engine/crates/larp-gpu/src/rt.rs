@@ -1123,10 +1123,14 @@ impl ListAccess {
         if checked_title_scratch(gpu, range, need).is_some() {
             return Some(gpu);
         }
+        self.cancel_write44(dest);
+        None
+    }
+
+    fn cancel_write44(&mut self, dest: u64) {
         let i = self.writes.iter().position(|&at| at == dest).expect("claimed job");
         let mut cancelled = Self::new(self.list);
         cancelled.writes.push(self.writes.swap_remove(i));
-        None
     }
 
     fn copy<T>(&mut self, source: u64, versions: &Versions<T>, dest: u64) -> bool {
@@ -1255,6 +1259,159 @@ impl<T> Versions<T> {
         }
         self.published = submission;
         true
+    }
+}
+
+
+
+static REFIT45: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
+
+fn note_post45(job: &Job) {
+    if let Some(plan) = job.refit44 {
+        REFIT45[3].fetch_add(1, Ordering::Relaxed);
+        if plan.denied { REFIT45[4].fetch_add(1, Ordering::Relaxed); }
+    }
+}
+
+// No MAP mutation for a guarded, unpublished job. The list may contain
+// another command for this address, so return exactly one claim.
+fn reject45(at: u64, access: &mut ListAccess) {
+    access.cancel_write44(at);
+    REFIT45[5].fetch_add(1, Ordering::Relaxed);
+}
+
+#[test]
+fn refit45_rejects_just_one_claim() {
+    let list = u64::MAX - 451;
+    let dest = u64::MAX - 452;
+    let mut access = ListAccess::new(list);
+    {
+        let mut active = COPY_ACCESS.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(!active.contains_key(&dest));
+        assert!(access.write(&mut active, dest));
+        assert!(access.write(&mut active, dest));
+    }
+    reject45(dest, &mut access);
+    assert_eq!(access.writes, [dest]);
+    {
+        let active = COPY_ACCESS.lock().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(active[&dest].writers.len(), 1);
+    }
+    drop(access);
+    assert!(!COPY_ACCESS.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&dest));
+}
+
+fn refit44_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("JJAM_RT_REFIT_READY").as_deref() == Ok("1"))
+}
+
+// A recording is speculative until submitted. Even an identical layout in
+// another unsubmitted list cannot establish an in-place update source.
+fn refit44_ready<T>(v: &Versions<T>, list: u64, same: impl Fn(&T, &T) -> bool) -> bool {
+    let Some(g) = v.latest() else { return false };
+    let submitted = v.submitted.as_ref().is_some_and(|s| s.build == g.build);
+    (submitted || (list != 0 && g.list == list)) && v.refit_candidates_agree(list, same)
+}
+
+fn refit44_source(v: &Versions, list: u64) -> bool {
+    refit44_ready(v, list, |a, b| {
+        a.gpu == b.gpu && a.size == b.size && a.update_source() == b.update_source()
+    })
+}
+
+#[derive(Clone, Copy)]
+struct Refit44 {
+    parent: Option<u64>,
+    denied: bool,
+}
+
+impl Refit44 {
+    // A changed parent cannot be retried with scratch or sparse tiles
+    // sized against the previous parent. Do not evict the new owner.
+    fn matches<T>(self, v: Option<&Versions<T>>, ready: impl FnOnce(&Versions<T>) -> bool) -> bool {
+        let current = v.and_then(Versions::latest).map(|g| g.build);
+        self.parent == current && (self.denied || v.is_some_and(ready))
+    }
+}
+
+// Recording decisions, cumulative since launch. "rebuilt" and "accepted"
+// count recorded jobs, not submitted commands or completed GPU work.
+static REFIT44_STATS: [AtomicU64; 5] = [const { AtomicU64::new(0) }; 5];
+
+fn refit44_report() {
+    if !refit44_enabled() { return; }
+    let [checked, denied, raced, rebuilt, accepted] =
+        std::array::from_fn(|i| REFIT44_STATS[i].load(Ordering::Relaxed));
+    tracing::info!(checked, denied, raced, rebuilt, accepted, "Jjamppong RT refit readiness v1");
+    let [emitted, requested, denied_posts, posted, denied_posted, released] =
+        std::array::from_fn(|i| REFIT45[i].load(Ordering::Relaxed));
+    let n = |i: usize| C[i].load(Ordering::Relaxed);
+    let scratch: u64 = (C_SCRATCH_NONE..=C_SCRATCH_UNALIGNED).map(n).sum();
+    tracing::info!(emitted, requested, denied_posts, posted, denied_posted, released,
+        scratch, no_memory = n(C_NO_MEMORY), larger = n(C_LARGER), unplaced = n(C_UNPLACED),
+        "Jjamppong RT refit accounting v1");
+}
+
+#[cfg(test)]
+mod refit44_tests {
+    use super::*;
+
+    fn ready(v: &Versions<u64>, list: u64) -> bool {
+        refit44_ready(v, list, |a, b| a == b)
+    }
+
+    #[test]
+    fn refit44_requires_an_ordered_producer() {
+        let mut v = Versions::<u64>::new();
+        assert!(!ready(&v, 9));
+        let a = v.record_on(64, false, 7);
+        assert!(!ready(&v, 9));
+        assert!(ready(&v, 7));
+        v.submit(&a, false).unwrap();
+        assert!(ready(&v, 9));
+        let b = v.record_on(64, false, 8);
+        // Same allocation, same signature, but the latest source can be cancelled.
+        assert!(v.refit_candidates_agree(9, |a, b| a == b));
+        assert!(!ready(&v, 9));
+        assert!(ready(&v, 8));
+        v.take_pending(&b).unwrap();
+        assert!(ready(&v, 9));
+        let mut unknown = Versions::<u64>::new();
+        unknown.record_on(64, false, 0);
+        assert!(!ready(&unknown, 0));
+    }
+
+    #[test]
+    fn refit44_rechecks_generation_and_never_revives_a_declined_refit() {
+        let mut v = Versions::<u64>::new();
+        let a = v.record_on(64, false, 2);
+        v.submit(&a, false).unwrap();
+        let checked = Refit44 { parent: Some(a.build), denied: false };
+        assert!(checked.matches(Some(&v), |v| ready(v, 7)));
+        let later = v.record_on(64, true, 3);
+        assert!(!checked.matches(Some(&v), |v| ready(v, 7)));
+        let denied = Refit44 { parent: Some(later.build), denied: true };
+        v.submit(&later, false).unwrap();
+        assert!(!checked.matches(Some(&v), |v| ready(v, 7)));
+        assert!(denied.matches(Some(&v), |_| panic!("full build must stay full")));
+        let flags = resolved_build_flags(PERFORM_UPDATE | ALLOW_UPDATE, None, false, 1, true);
+        assert_eq!(flags & PERFORM_UPDATE, 0);
+        assert_eq!(build_write_size(flags, 8192, Some(1024), 1024), None);
+        assert_eq!(build_write_size(flags, 8192, Some(1024), 8192), Some(8192));
+        assert!(checked_title_scratch(0x1000, 1024, 4096).is_none());
+        assert!(needs_blas_slab(false, 1024, 8192));
+    }
+
+    #[test]
+    fn refit44_rechecks_older_pending_conflicts_even_when_latest_is_submitted() {
+        let mut v = Versions::<u64>::new();
+        let first = v.record_on(32, false, 1);
+        let second = v.record_on(64, false, 2);
+        v.submit(&second, false).unwrap();
+        assert!(!ready(&v, 3));
+        v.take_pending(&first).unwrap();
+        assert!(ready(&v, 3));
     }
 }
 
@@ -2880,11 +3037,15 @@ fn oversized_blas_uses_slab_only_for_a_valid_short_allocation() {
 /// before recording. A BLAS can use a slab because TLAS instance translation resolves its
 /// title address. A TLAS still needs to fit at its title address.
 fn placed(dest: u64, need: u64, top: bool, what: &'static str) -> Option<Placement> {
+    placed_refit44(dest, need, top, what, false)
+}
+
+fn placed_refit44(dest: u64, need: u64, top: bool, what: &'static str, preserve: bool) -> Option<Placement> {
     let refuse = |why: Option<usize>| {
         if let Some(why) = why {
             C[why].fetch_add(1, Ordering::Relaxed);
         }
-        discard(dest);
+        if !preserve { discard(dest); }
         None
     };
     match range_at(dest) {
@@ -3264,6 +3425,7 @@ fn read<T: Copy + Default>(at: u64) -> Option<T> {
 
 /// One structure of a call, as the host builds it.
 struct Job {
+    refit44: Option<Refit44>,
     dest: u64,
     top: bool,
     flags: u32,
@@ -3329,6 +3491,9 @@ pub(crate) fn built(list: usize, count: u32, descs: *const u8) {
     // the call begins.
     let scratches: Vec<u64> = (0..count).map(|i| read::<u64>(descs as u64 + i * 80 + 0x28).unwrap_or(0)).collect();
     let ordered_scratches = ordered_scratch_addresses(&scratches);
+    // recording_id44 validates the title list's table. Query once per
+    // update batch, outside MAP and without retaining a host reference.
+    let refit44_list = std::cell::OnceCell::new();
     let amd = larp_shader::emit::host_is_amd();
     let mut jobs = Vec::new();
     for i in 0..count {
@@ -3347,11 +3512,42 @@ pub(crate) fn built(list: usize, count: u32, descs: *const u8) {
             // refit to a full build. Place an oversized BLAS in a slab now,
             // while it is safe to consult the title's allocation table.
             let standing = if job.flags & PERFORM_UPDATE != 0 {
+                let checking = refit44_enabled();
+                let id = if checking {
+                    *refit44_list.get_or_init(|| {
+                        crate::list::recording_id44(list as crate::object::This).unwrap_or(0)
+                    })
+                } else { 0 };
                 let m = map_read();
-                m.as_ref().and_then(|m| m.get(&dest)).and_then(|s| {
+                let versions = m.as_ref().and_then(|m| m.get(&dest));
+                if checking {
+                    job.refit44 = Some(Refit44 {
+                        parent: versions.and_then(Versions::latest).map(|g| g.build),
+                        denied: !versions.is_some_and(|v| refit44_source(v, id)),
+                    });
+                }
+                let size = versions.and_then(|s| {
                     let flags = resolved_build_flags(job.flags, Some(s.update_source()), job.top, job.geom_sig, amd);
                     (flags & PERFORM_UPDATE != 0).then_some(s.size)
-                })
+                });
+                drop(m);
+                if let Some(plan) = job.refit44 {
+                    REFIT44_STATS[0].fetch_add(1, Ordering::Relaxed);
+                    if !job.posts.is_empty() {
+                        REFIT45[1].fetch_add(job.posts.len() as u64, Ordering::Relaxed);
+                        if plan.denied { REFIT45[2].fetch_add(job.posts.len() as u64, Ordering::Relaxed); }
+                    }
+                    if plan.denied {
+                        // Keep the requested flags for normal fallback accounting.
+                        // This chooses full scratch and placement, including the
+                        // existing sparse span and oversized BLAS slab checks.
+                        if REFIT44_STATS[1].fetch_add(1, Ordering::Relaxed) < 4 {
+                            tracing::info!(list = id, has_parent = plan.parent.is_some(),
+                                "Jjamppong RT refit readiness v1 declined");
+                        }
+                        None
+                    } else { size }
+                } else { size }
             } else {
                 None
             };
@@ -3362,7 +3558,8 @@ pub(crate) fn built(list: usize, count: u32, descs: *const u8) {
             };
             let scratch_need = job.scratch_size(standing.is_some());
             let Some(scratch) = title_scratch(scratches[i as usize], &ordered_scratches, scratch_need) else { continue };
-            let Some(placement) = placed(dest, need, job.top, what) else { continue };
+            let preserve = job.refit44.is_some();
+            let Some(placement) = placed_refit44(dest, need, job.top, what, preserve) else { continue };
             job.placement = placement;
             job.scratch = Some(scratch);
             jobs.push(job);
@@ -3790,6 +3987,7 @@ fn job(dest: u64, inputs: u64) -> Option<Job> {
         Err(r) => return refuse(r),
     };
     let mut job = Job {
+        refit44: None,
         dest,
         top,
         flags,
@@ -4517,7 +4715,7 @@ fn place_transforms(l: &HostList, jobs: &mut Vec<Job>) {
             if j.transforms.is_empty() {
                 return true;
             }
-            discard(j.dest);
+            if j.refit44.is_none() { discard(j.dest); }
             false
         });
         return;
@@ -4799,7 +4997,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             if j.decodes.is_empty() && j.positions.is_empty() {
                 return true;
             }
-            discard(j.dest);
+            if j.refit44.is_some() { reject45(j.dest, &mut access); } else { discard(j.dest); }
             false
         });
     }
@@ -4851,11 +5049,22 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         let mut table_cursor = 0;
         for (k, job) in jobs.iter_mut().enumerate() {
             // Re-resolve after placement. Do not hold the map across host calls.
-            let previous = current(job.dest);
+            let previous = if let Some(plan) = job.refit44 {
+                let map = map_read();
+                let v = map.as_ref().and_then(|m| m.get(&job.dest));
+                if !plan.matches(v, |v| refit44_source(v, l.id())) {
+                    drop(map);
+                    access.cancel_write44(job.dest);
+                    REFIT44_STATS[2].fetch_add(1, Ordering::Relaxed);
+                    continue;
+                }
+                v.and_then(Versions::latest).cloned()
+            } else { current(job.dest) };
+            let denied = job.refit44.is_some_and(|plan| plan.denied);
             let (source, was_compactable, old_lease) = previous.as_ref()
                 .map_or((None, false, None), |s| (Some(s.update_source()), s.compactable, s.lease.clone()));
             let geom_sig = job.geom_sig;
-            let flags = resolved_build_flags(job.flags, source, job.top, geom_sig, amd);
+            let flags = resolved_build_flags(job.flags, if denied { None } else { source }, job.top, geom_sig, amd);
             let updating = flags & PERFORM_UPDATE != 0;
             if job.flags & PERFORM_UPDATE != 0 && !updating {
                 C[C_UPDATE_WITHOUT].fetch_add(1, Ordering::Relaxed);
@@ -4872,13 +5081,13 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             if job.top {
                 if job.count > 0 && instances.is_none() {
                     Refusal::NoCopy.count();
-                    discard_previous(job.dest, previous.as_ref());
+                    if job.refit44.is_some() { reject45(job.dest, &mut access); } else { discard_previous(job.dest, previous.as_ref()); }
                     continue;
                 }
                 // Even an empty TLAS may be bound before a later nonempty build.
                 job.array = instance_array(job.dest, u64::from(job.count) * 4);
                 if job.array.is_none() {
-                    discard_previous(job.dest, previous.as_ref());
+                    if job.refit44.is_some() { reject45(job.dest, &mut access); } else { discard_previous(job.dest, previous.as_ref()); }
                     continue;
                 }
             }
@@ -4920,17 +5129,17 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 }
             };
             let Some((resource, gpu, lease, span, capacity)) = placed else {
-                discard_previous(job.dest, previous.as_ref());
+                if job.refit44.is_some() { reject45(job.dest, &mut access); } else { discard_previous(job.dest, previous.as_ref()); }
                 continue;
             };
             if updating && !previous.as_ref().is_some_and(|s| s.gpu == gpu) {
-                discard_previous(job.dest, previous.as_ref());
+                if job.refit44.is_some() { reject45(job.dest, &mut access); } else { discard_previous(job.dest, previous.as_ref()); }
                 continue;
             }
             let standing = previous.as_ref().map(|s| s.size);
             let Some(size) = build_write_size(flags, info.ResultDataMaxSizeInBytes, standing, capacity) else {
                 C[C_LARGER].fetch_add(1, Ordering::Relaxed);
-                discard_previous(job.dest, previous.as_ref());
+                if job.refit44.is_some() { reject45(job.dest, &mut access); } else { discard_previous(job.dest, previous.as_ref()); }
                 continue;
             };
             // A bottom level's copy: in its own range again where its structure is built in
@@ -4959,6 +5168,14 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             // a Radeon refit promoted to a full build. Never erase a newer writer.
             let mut guard = map();
             let m = guard.get_or_insert_with(BTreeMap::new);
+            if let Some(plan) = job.refit44
+                && !plan.matches(m.get(&job.dest), |v| refit44_source(v, l.id()))
+            {
+                drop(guard);
+                access.cancel_write44(job.dest);
+                REFIT44_STATS[2].fetch_add(1, Ordering::Relaxed);
+                continue;
+            }
             if m.get(&job.dest).map(|s| s.build) != previous.as_ref().map(|s| s.build) {
                 continue;
             }
@@ -5041,6 +5258,11 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 k,
                 at,
             ));
+            if denied {
+                REFIT44_STATS[3].fetch_add(1, Ordering::Relaxed);
+            } else if job.refit44.is_some() && updating {
+                REFIT44_STATS[4].fetch_add(1, Ordering::Relaxed);
+            }
             let counter = match (rehydrate, job.top, updating) {
                 (true, ..) => C_REHYDRATES,
                 (_, true, _) => C_TOPS,
@@ -5236,6 +5458,7 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 InfoType: D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_COMPACTED_SIZE,
             });
             l4.BuildRaytracingAccelerationStructure(desc, info.as_ref().map(std::slice::from_ref));
+            if jobs[*k].refit44.is_some() { REFIT45[0].fetch_add(1, Ordering::Relaxed); }
         }
         // Also order the shared position/instance pool, counters, title scratch
         // and later title writes to inputs read here, including on rehydrate.
@@ -5529,6 +5752,7 @@ fn give_sizes(
                 let from = post.data as usize + 8 * slot.index as usize;
                 l.defer_write(dest as *mut u8, crate::queue::Written::Mapped(from), 8);
                 let old = SLOTS.lock().unwrap_or_else(|e| e.into_inner()).insert(dest, (post.clone(), from));
+                note_post45(job);
                 drop(old);
                 continue;
             }
@@ -5543,6 +5767,7 @@ fn give_sizes(
             // kept by its refresh).
             let offset = 8 * u64::from(slot.index);
             unsafe { l.list.CopyBufferRegion(&copy.buffer, copy.offset(dest), &post.resource, offset, 8) };
+            note_post45(job);
             C[C_POST_GIVEN].fetch_add(1, Ordering::Relaxed);
             copied = true;
         }
@@ -7786,6 +8011,7 @@ mod triangles_shader_tests {
 /// Independent, non-destructive snapshots for release measurements.
 pub(crate) fn water_counts() -> [u64; 7] {
     anchor_report();
+    refit44_report();
     let n = |i: usize| C[i].load(Ordering::Relaxed);
     let refused = (C_REFUSED..C_PREBUILD_ZERO).map(n).sum();
     let skipped = P.iter().map(|row| row[P_DROPPED].load(Ordering::Relaxed)).sum();
