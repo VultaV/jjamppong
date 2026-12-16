@@ -1,0 +1,28 @@
+{
+  "trial": 99,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 12,
+    "gpuCounterSelfTest": true,
+    "failed": 0,
+    "archivedRuns": 7,
+    "recurringGroups": 122,
+    "plans": 4,
+    "intervals": 76,
+    "frames": 9990,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-log-evidence.mjs": "de24c646d63f3d88d41d47d245735aad9a9a725a8262f61ef28aad72ed3e2b3c",
+    "goal-road/lmb-paging68.test.mjs": "996a42767cf00be322e4d3ebfd7520b26ab19024db90a7f9702c552977d71920",
+    "goal-road/lmb-report.mjs": "b8b25f5ce9bb4b3afef664a02902f7ac9b4d2cca8e1b4d9e820977fe2f3bfad1",
+    "goal-road/lmb-screen99.mjs": "931af80b9088f9212916bf631a37e529696783bf4527d6d45372e5f8e91ea3fd",
+    "goal-road/lmb-screen99.test.mjs": "33d8dba05aa965201f79cca3758b6810226de18cdf3a1c85d02d514e89b9cbc6",
+    "goal-road/qs-memory.ps1": "d8b44fc7f5110453117a8813774cbfe43012979b3045420c8f91125cdc5b3fcd",
+    "trials/99/plan.json": "fa494abe002ca36d0c132df1575b7fb906755c6b43801da3c110489e0468d687"
+  }
+}

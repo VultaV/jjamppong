@@ -55,6 +55,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 
 [97차 분석기](goal-road/lmb-ab97.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 로컬 그림자 두 종류에 대해 기존 코드와 분기 변경 코드의 GPU 시간과 간접 호출 수를 대조합니다. [검증 결과와 한계](trials/97/README.md)
 
+[99차 분석기](goal-road/lmb-screen99.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 네이티브 4K 기록 7건에서 셰이더 묶음별 GPU 시간과 목표 달성에 필요한 절감 폭을 계산합니다. [검증 결과와 한계](trials/99/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -154,3 +156,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [95](trials/95/) | 초기 RT 소비 목록의 번역 지연과 제출 순서 확인 | 격리 실험 검증 | — | — | — |
 | [96](trials/96/) | 초기 RT 수정 반복 검증 및 1분 프레임 재계산 | 분석 도구 검증 | — | — | — |
 | [97](trials/97/) | RT 그림자 셰이더 두 쌍의 교대 시간과 간접 호출 검산 | 분석 도구 검증 | — | — | — |
+| [99](trials/99/) | 기존 네이티브 4K 7개 실행의 작업별 시간과 절감 시나리오 | 분석 도구 검증 | — | — | — |

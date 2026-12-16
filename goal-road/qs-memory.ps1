@@ -46,7 +46,7 @@ function Get-JjamRemaining($Limit,$Used) {
  if($null -eq $Limit -or $null -eq $Used -or $Limit -le 0 -or $Used -lt 0 -or $Used -gt $Limit){return $null}
  return [long]($Limit-$Used)
 }
-function Resolve-JjamGpuMemory([int]$ProcessId,[string[]]$ProcessNames,[string[]]$LiveNames,[object[]]$Adapters) {
+function Resolve-JjamGpuMemory([int]$ProcessId,[string[]]$ProcessNames,[string[]]$LiveNames,[object[]]$Adapters,[switch]$Starting) {
  # DirectX can retain old adapters with the same PCI ID, even with identical LastSeen.
  # Join both live performance categories by LUID and physical node. Never rank by usage.
  $shape='^luid_0x([0-9a-f]{8})_0x([0-9a-f]{8})_phys_[0-9]+$'
@@ -79,10 +79,11 @@ function Resolve-JjamGpuMemory([int]$ProcessId,[string[]]$ProcessNames,[string[]
      $selected+=$name
    }
  }
+ if($Starting -and $selected.Count -eq 0){return $null}
  if($selected.Count -ne 1){throw 'Expected exactly one process counter for the selected GPU'}
  return $selected[0]
 }
-function Resolve-Jjam3DEngine([string]$MemoryInstance,[string[]]$EngineNames) {
+function Resolve-Jjam3DEngine([string]$MemoryInstance,[string[]]$EngineNames,[switch]$Starting) {
  # The full prefix is already bound to the PID and a validated physical adapter.
  # Reject ambiguous instances or an unexpected suffix rather than picking by load.
  $prefix=$MemoryInstance+'_eng_'
@@ -94,8 +95,22 @@ function Resolve-Jjam3DEngine([string]$MemoryInstance,[string[]]$EngineNames) {
    if($suffix -notmatch '^[0-9]+_engtype_3D$'){throw 'Unexpected 3D engine name'}
    $selected+=$name
  }
+ if($Starting -and $selected.Count -eq 0){return $null}
  if($selected.Count -ne 1){throw 'Expected exactly one 3D engine for the selected process and GPU'}
  return $selected[0]
+}
+# Only a missing instance is transient. Duplicates and malformed IDs always throw.
+function Wait-JjamCounterRegistration([scriptblock]$ReadInstance,[scriptblock]$StillSameProcess,[int]$Retries=20) {
+ for($attempt=0;$attempt -le $Retries;$attempt++){
+   if(!(& $StillSameProcess)){throw 'Game process changed before counter registration'}
+   $value=& $ReadInstance
+   if($null -ne $value){
+     if(!(& $StillSameProcess)){throw 'Game process changed during counter registration'}
+     return $value
+   }
+   if($attempt -lt $Retries){Start-Sleep -Milliseconds 250}
+ }
+ throw 'GPU counter registration timed out'
 }
 function Test-JjamGpuMemory {
  # Synthetic fixtures. Two adapters share the low half of the test LUID.
@@ -108,6 +123,24 @@ function Test-JjamGpuMemory {
  $conflict=[pscustomobject]@{AdapterLuid=$target.AdapterLuid;VendorId=0x10DE;DeviceId=0x7550}
  $names=@("pid_7_$b","pid_70_$a","pid_7_$a")
  $registry=@($old,$other,$target)
+ $missing=Resolve-JjamGpuMemory 7 @("pid_7_$b","pid_70_$a") @($a,$b) $registry -Starting
+ if($null -ne $missing){throw 'Wrong startup GPU'}
+ if($null -ne (Resolve-Jjam3DEngine "pid_7_$a" @("pid_70_${a}_eng_1_engtype_3D") -Starting)){throw 'Wrong startup engine'}
+ $trial=[pscustomobject]@{Tries=0}
+ $live=Wait-JjamCounterRegistration {
+   $trial.Tries++
+   if($trial.Tries -eq 2){return 'ready'}
+ } {$true} 1
+ if($live -ne 'ready' -or $trial.Tries -ne 2){throw 'Retry mismatch'}
+ foreach($bad in @(
+   { Wait-JjamCounterRegistration {$null} {$true} 0 }
+   { Wait-JjamCounterRegistration {'ready'} {$false} 0 }
+   { Resolve-JjamGpuMemory 7 ($names+@("pid_7_$a")) @($a,$b) $registry -Starting }
+   { Resolve-Jjam3DEngine "pid_7_$a" @("pid_7_${a}_eng_1_engtype_3D","pid_7_${a}_eng_2_engtype_3D") -Starting }
+  )){
+   try { $null=& $bad } catch {continue}
+   throw 'Invalid startup accepted'
+ }
  $expected="pid_7_$($a)_eng_2_engtype_3D"
  $engines=@("pid_70_$($a)_eng_2_engtype_3D","pid_7_$($b)_eng_2_engtype_3D","pid_7_$($a)_eng_1_engtype_Copy")
  if((Resolve-Jjam3DEngine "pid_7_$a" ($engines+@($expected))) -cne $expected){throw 'Wrong GPU engine'}
@@ -162,12 +195,17 @@ try {
    $registry=@(Get-ChildItem -LiteralPath 'HKLM:\SOFTWARE\Microsoft\DirectX' |
      Where-Object {$_.PSChildName -match '^\{[0-9a-f-]{36}\}$'} |
      ForEach-Object {Get-ItemProperty -LiteralPath $_.PSPath -Name AdapterLuid,VendorId,DeviceId})
-   $gpuInstance=Resolve-JjamGpuMemory $GameId $category.GetInstanceNames() $liveCategory.GetInstanceNames() $registry
+   $sameProcess={ !$proc.HasExited -and $proc.StartTime.ToUniversalTime() -eq $birth }
+   $gpuInstance=Wait-JjamCounterRegistration {
+     Resolve-JjamGpuMemory $GameId $category.GetInstanceNames() $liveCategory.GetInstanceNames() $registry -Starting
+   } $sameProcess
    $counters.dedicated=New-JjamCounter 'GPU Process Memory' 'Dedicated Usage' $gpuInstance
    $counters.shared=New-JjamCounter 'GPU Process Memory' 'Shared Usage' $gpuInstance
    if($Gpu3D){
      $engines=[Diagnostics.PerformanceCounterCategory]::new('GPU Engine')
-     $engineInstance=Resolve-Jjam3DEngine $gpuInstance $engines.GetInstanceNames()
+     $engineInstance=Wait-JjamCounterRegistration {
+       Resolve-Jjam3DEngine $gpuInstance $engines.GetInstanceNames() -Starting
+     } $sameProcess
      $counters.engine=New-JjamCounter 'GPU Engine' 'Utilization Percentage' $engineInstance
      if($null -eq $counters.engine){throw 'GPU 3D utilization counter unavailable'}
    }

@@ -1,0 +1,67 @@
+[
+  {
+    "name": "top-four",
+    "overheadMs": 0,
+    "changes": [
+      {
+        "ids": [
+          "39f0e9aeb156a61c",
+          "002e93a6cc2aa355",
+          "96ccb14ef981fd85",
+          "2dc364df5d3278b8"
+        ],
+        "percent": 10
+      }
+    ]
+  },
+  {
+    "name": "four-shadow",
+    "overheadMs": 0,
+    "changes": [
+      {
+        "ids": [
+          "002e93a6cc2aa355",
+          "0e64f14fae060d04",
+          "96ccb14ef981fd85",
+          "dbdbf36298727135"
+        ],
+        "percent": 10
+      }
+    ]
+  },
+  {
+    "name": "two-gather",
+    "overheadMs": 0,
+    "changes": [
+      {
+        "ids": [
+          "2dc364df5d3278b8",
+          "940c2635dc1312f4"
+        ],
+        "percent": 10
+      }
+    ]
+  },
+  {
+    "name": "shadow-and-gather",
+    "overheadMs": 0.1,
+    "changes": [
+      {
+        "ids": [
+          "002e93a6cc2aa355",
+          "0e64f14fae060d04",
+          "96ccb14ef981fd85",
+          "dbdbf36298727135"
+        ],
+        "percent": 10
+      },
+      {
+        "ids": [
+          "2dc364df5d3278b8",
+          "940c2635dc1312f4"
+        ],
+        "percent": 10
+      }
+    ]
+  }
+]
