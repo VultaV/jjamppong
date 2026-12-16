@@ -1,0 +1,18 @@
+{
+  "trial": 67,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 5,
+    "failed": 0,
+    "archivedReplay": 32,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-gpu-blocks67.mjs": "375b01ace88ed477dccbb3d59e7654fef7cee6912fd2fa6e5a39377ba2ce9aa4",
+    "goal-road/lmb-tlas67-gpu.mjs": "ded2c42085a640319541de4f6f0c796c23e9f02971c6b33c91fd42ed1f06b370",
+    "goal-road/lmb-tlas67-portable.test.mjs": "17f1d7d41b0c2c7fbe0ae8d2beb663c70b5266c6e4d5fb5f19cc5c064e47c223"
+  }
+}
