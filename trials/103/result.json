@@ -1,0 +1,77 @@
+{
+  "trial": 103,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 4,
+    "failed": 0,
+    "hardwareRuns": 1,
+    "usableQaWindows": 1,
+    "pairedComparisons": 0,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-focus103.mjs": "ab9e24c53a562487aa44f08b4d59f3477ff4df8517bf0dab0b2f5659d9e2e7cb",
+    "goal-road/lmb-focus103-source.mjs": "0e21a0647a88f56c844ff191cb4a4f94d00192c3ccf6904eef384793cc841866",
+    "goal-road/lmb-focus103.test.mjs": "bef34611497980797dd658af2698649f56cd3400d90a31b2bb1d065acdd1a49d"
+  },
+  "controller": {
+    "inputSha256": "205f5d1ffd6d2a30856a5c02b524e66311735210faff7ed7c47f64619441bc96",
+    "outputSha256": "79ecab251d4e51c7f52ab5b9912ef2298f64b602b940b8ee8921446d9a95c49d",
+    "minStableMs": 1500,
+    "requiredReports": 2
+  },
+  "evidence": {
+    "extent": "3840x2160",
+    "output": [
+      3840,
+      2160
+    ],
+    "rtTier": "1.1",
+    "requestedCap": 30,
+    "fg": "no_request_or_route_in_samples",
+    "displayFg": 0,
+    "upscalerDispatches": 0,
+    "presentSamples": 27,
+    "matchedMrt": 108,
+    "dred": 1,
+    "foregroundRaises": 1,
+    "releaseSeq": 7,
+    "interrupted": false,
+    "exitCode": 0,
+    "wakeMs": 21762,
+    "legacySlotMs": 23600,
+    "matchedScene": false,
+    "exclusions": [
+      "capture_1",
+      "capture_2",
+      "pre_wake",
+      "pre_minute"
+    ]
+  },
+  "qaBudget": {
+    "frames": 1594,
+    "totalUs": 60036726,
+    "fps": 26.550415,
+    "low1Fps": 25.131864,
+    "lowCount": 16,
+    "lowUs": 636642,
+    "meanMs": 37.664194,
+    "p95Ms": 38.605,
+    "p99Ms": 39.336,
+    "maxMs": 40.881,
+    "over50ms": 0,
+    "missed": 1594,
+    "targetFps": 30,
+    "minLow1Fps": 25,
+    "needMeanCutMs": 4.330861,
+    "low1MarginMs": 0.209875,
+    "averageMet": false,
+    "low1Met": true,
+    "gpu3dPct": 88.0917,
+    "detailedGpuTiming": false
+  }
+}

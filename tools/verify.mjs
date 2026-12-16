@@ -7,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101, 102];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101, 102, 103];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort((a,b) => Number(a)-Number(b));
@@ -155,6 +155,40 @@ for (const n of trials) {
       assert.deepEqual(registration.map(m=>[m.axis,m.median4kPx,m.direction,m.good]),
         [['x',-224,'left',true],['x',224,'right',true],['y',12,'down',true],['y',-12,'up',true]]);
       for (const file of ['goal-road/lmb-wake102.mjs','goal-road/lmb-wake102.test.mjs','goal-road/lmb-arm102-source.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
+      }
+    }
+    if (r.trial === 103) {
+      assert.equal(r.status,'tooling');
+      assert.equal(r.sourceSha256,r.parentSourceSha256);
+      assert.deepEqual(r.checks,{syntheticPassed:4,failed:0,hardwareRuns:1,usableQaWindows:1,
+        pairedComparisons:0,autoAdopt:false,performanceVerdict:null});
+      const prev=JSON.parse(read('trials/102/result.json'));
+      assert.deepEqual(r.controller,{inputSha256:prev.controller.outputSha256,
+        outputSha256:'79ecab251d4e51c7f52ab5b9912ef2298f64b602b940b8ee8921446d9a95c49d',
+        minStableMs:1500,requiredReports:2});
+      assert.deepEqual(r.evidence,{extent:'3840x2160',output:[3840,2160],rtTier:'1.1',requestedCap:30,
+        fg:'no_request_or_route_in_samples',displayFg:0,upscalerDispatches:0,presentSamples:27,matchedMrt:108,
+        dred:1,foregroundRaises:1,releaseSeq:7,interrupted:false,exitCode:0,
+        wakeMs:21762,legacySlotMs:23600,matchedScene:false,
+        exclusions:['capture_1','capture_2','pre_wake','pre_minute']});
+      const q=r.qaBudget,round=x=>Number(x.toFixed(6));
+      assert.deepEqual([q.frames,q.totalUs,q.lowUs,q.targetFps,q.minLow1Fps],[1594,60036726,636642,30,25]);
+      assert.equal(q.lowCount,Math.ceil(q.frames/100));
+      assert.equal(q.fps,round(q.frames*1e6/q.totalUs));
+      assert.equal(q.low1Fps,round(q.lowCount*1e6/q.lowUs));
+      const mean=q.totalUs/(q.frames*1000);
+      assert.equal(q.meanMs,round(mean));
+      assert.equal(q.needMeanCutMs,round(mean-1000/q.targetFps));
+      assert.equal(q.low1MarginMs,round(1000/q.minLow1Fps-q.lowUs/(q.lowCount*1000)));
+      assert.equal(q.averageMet,q.fps>=q.targetFps);
+      assert.equal(q.low1Met,q.low1Fps>=q.minLow1Fps);
+      assert.deepEqual([q.p95Ms,q.p99Ms,q.maxMs,q.over50ms,q.missed],[38.605,39.336,40.881,0,q.frames]);
+      assert.equal(q.gpu3dPct,88.0917);
+      assert.equal(q.detailedGpuTiming,false);
+      for(const value of [q.fps,q.low1Fps,q.needMeanCutMs,q.low1MarginMs])
+        assert(read(base+'README.md').includes(String(value)));
+      for(const file of ['goal-road/lmb-focus103.mjs','goal-road/lmb-focus103.test.mjs','goal-road/lmb-focus103-source.mjs']) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
       }
     }

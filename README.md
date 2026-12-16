@@ -63,6 +63,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 
 [102차 카메라 검증 도구](goal-road/lmb-wake102.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 [95차](trials/95/) 격리 컨트롤러를 사용한 101·102차 기록을 대조합니다. [소스 변환기](goal-road/lmb-arm102-source.mjs)는 두 시험 이름을 추가한 변경을 재현합니다. [카메라 검증 결과와 측정 한계](trials/102/README.md)
 
+[103차 포커스 확인 도구](goal-road/lmb-focus103.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 [102차 격리 컨트롤러](trials/102/)에 [포커스 상태 보고](goal-road/lmb-focus103-source.mjs)를 추가했습니다. [네이티브 4K 1분 측정 결과와 비교 한계](trials/103/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -166,3 +168,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [100](trials/100/) | Kelvaroq의 직접 읽기 후보와 VRAM 예산·대기 시간 대조 | 분석 도구 검증 | — | — | — |
 | [101](trials/101/) | 연산 셰이더 98개의 배리어와 UAV 읽기·쓰기·원자 연산 분류 | 분석 도구 검증 | — | — | — |
 | [102](trials/102/) | 첫 시점 전환 신호 확인 시각 조정과 네 방향 카메라 이동 확인 | 조작 검증 | — | — | — |
+| [103](trials/103/) | 포커스 안정 확인 후 네이티브 4K 카메라 1분 측정 | 조작 검증 · 단일 표본 | 26.550 | 25.132 | 39.336 |
