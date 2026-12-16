@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Jjamppong 자동 조작 검증</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101619;color:#f1f4f7;font:16px/1.55 'Malgun Gothic',sans-serif}
+main{margin:auto;width:min(1370px,94vw);padding:28px 0}
+header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1{font-size:clamp(20px,3vw,28px);margin:0}
+h2{font-size:18px;margin:0 0 .5em}
+p{margin:.6em 0 1em;color:#b7c5cd}
+button,select,a{font:inherit;color:inherit}
+button,select{background:#192227;border:1px solid #415460;border-radius:7px;padding:8px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#8de2c8;color:#081813;border-color:transparent}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffb16e;outline-offset:3px}
+button:hover{border-color:#8de2c8}
+nav{padding:.6em 0 1.2em}
+figure{margin:0}
+img{display:block;background:#0b0e11;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:7px}
+figcaption{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-variant-numeric:tabular-nums}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+a,.tag{color:#8de2c8}
+.detail{margin-top:20px;background:#1a252b;padding:16px;border-radius:8px}
+.detail p{margin:0}
+footer{margin-top:24px;display:flex;gap:20px;font-size:14px}
+@media(max-width:860px){.pair{grid-template-columns:1fr}main{padding-top:16px}nav{gap:6px}button{font-size:14px;padding:8px}}
+</style>
+<main>
+<header><h1>자동 조작 검증 <span class="tag" id="trial"></span></h1><span>3840 × 2160 　RT 켬 · FG 끔</span></header>
+<p id="notice"></p>
+<nav id="steps" aria-label="검증한 동작"></nav>
+<div class="pair">
+<figure><a id="first" target="_blank" rel="noopener"><img alt="입력 직전 원본 화면" id="before"></a>
+<figcaption><label>입력 전 <select id="which"><option value="1">두 번째 화면</option><option value="0">첫 번째 화면</option></select></label><span id="a"></span></figcaption></figure>
+<figure><a id="last" target="_blank" rel="noopener"><img alt="입력 해제 후 원본 화면" id="after"></a>
+<figcaption><span>입력 해제 후</span><span id="b"></span></figcaption></figure>
+</div>
+<section aria-live="polite" class="detail"><div class="row"><h2 id="title"></h2><span id="ticks"></span></div><p id="detail"></p></section>
+<p>화면을 누르면 원본 PNG를 새 탭에서 확인할 수 있습니다. 배경 이동량은 4K 기준 중앙값입니다. 3D 공간에서의 이동 거리는 측정하지 않습니다.</p>
+<footer><a id="proof">조작 기록</a><a id="log">렌더러 로그</a><a href="CONTROL.md">검증 결과</a></footer>
+</main>
+<script>
+'use strict';
+const run=/*DATA*/;
+const $=id=>document.getElementById(id);
+$('trial').textContent=run.n+'차';
+$('notice').textContent=run.resumed?'3번 오른쪽 회전 뒤에 조작을 중단했습니다. 새 프로세스가 기록을 다시 검사하고 4번 왼쪽 회전부터 이어갔습니다.':'게임이 각 입력을 받아 해제한 뒤 캡처한 화면입니다.';
+$('proof').href=run.journal;$('log').href=run.log;
+let current=run.resumed||2;
+const buttons=run.steps.map((s,i)=>{
+ const el=document.createElement('button');el.textContent=(i+1)+' · '+s.label;
+ el.onclick=()=>show(i);$('steps').append(el);return el;
+});
+function show(i){
+ current=i;
+ const s=run.steps[i],index=Number($('which').value);
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+ $('first').href=$('before').src=s.sources[index];
+ $('last').href=$('after').src=s.sources[2];
+ $('a').textContent='프레임 '+s.ids[index];$('b').textContent='프레임 '+s.ids[2];
+ $('title').textContent=(i+1)+' · '+s.label+(run.resumed===i&&i>0?' · 재개 지점':'');
+ $('ticks').textContent='입력 '+s.begin+' → 해제 '+s.end+'  ('+(s.end-s.begin)+'프레임)';
+ $('detail').textContent=s.detail;
+}
+$('which').onchange=()=>show(current);
+show(current);
+</script></html>
