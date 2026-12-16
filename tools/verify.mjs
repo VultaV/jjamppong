@@ -6,7 +6,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55];
+const accepted = [53, 55, 57];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort();
@@ -17,9 +17,19 @@ for (const n of trials) {
   const r = JSON.parse(read(base + 'result.json'));
   assert.equal(r.trial, Number(n));
   if (accepted.includes(r.trial)) {
-    assert(['hardware-only', 'measured', 'tooling'].includes(r.status));
+    assert(['hardware-only', 'measured', 'tooling', 'pipeline-checked'].includes(r.status));
     const previous = trials[trials.indexOf(n) - 1];
     assert.equal(r.parentSourceSha256, JSON.parse(read('trials/' + previous + '/result.json')).sourceSha256);
+    if (r.trial === 57) {
+      assert.equal(r.status, 'pipeline-checked');
+      assert.deepEqual(r.pipeline.shaders, ['2f03a2df10503cef', '9991e29feaa26e3e']);
+      assert.equal(r.pipeline.promotedBindings, 0);
+      assert.equal(r.pipeline.verifiedPlans, r.pipeline.shaders.length);
+      assert.equal(r.pipeline.visualComparison, false);
+      assert.equal(r.rustTest.failed, 0);
+      assert.equal(r.rustTest.sunCases, 3);
+      assert(read('README.md').includes('https://github.com/skuza-oss/vodka/pull/2571'));
+    }
     if (r.status === 'hardware-only') {
       const h = r.hardwareTest;
       assert.equal(h.gameRun, false);

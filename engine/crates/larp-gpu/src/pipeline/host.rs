@@ -609,8 +609,8 @@ pub(crate) struct Stage {
     /// a pipeline that used a shader replacement (`Shader::unreplaced_translated`).
     pub(crate) fallback: bool,
     /// Whether it runs its translation with nothing promoted and no
-    /// replacement (`Shader::unpromoted_translated`): its pipeline's stages
-    /// passed the root signature's size with their promoted bindings.
+    /// replacement (`Shader::unpromoted_translated`): used for the two sun-tile
+    /// passes or when promoted bindings do not fit the pipeline layout.
     pub(crate) lean: bool,
     /// What a bind reads of the stage's program ([`Plan`]).
     pub(crate) plan: Arc<Plan>,
@@ -912,6 +912,41 @@ pub(crate) struct HostPipeline {
     pub(crate) group_base: Option<(u32, u32)>,
 }
 
+// Adapted from ripsnortntear's skuza-oss/vodka#2571 (61dad8c7), included in
+// v0.7.6. Select the translation before deriving the binding layout and PSO.
+// The two compute passes classify 16x16 sun tiles. A bad classification
+// leaves dark, stepped regions on water and terrain on affected GPUs.
+fn sun_tile_pass(shaders: &[Arc<Shader>]) -> Option<usize> {
+    let [shader] = shaders else { return None };
+    if shader.stage != "compute" {
+        return None;
+    }
+    match shader.hash.as_str() {
+        "2f03a2df10503cef" => Some(0),
+        "9991e29feaa26e3e" => Some(1),
+        _ => None,
+    }
+}
+
+// Record the built plan once per pass. Pipeline creation alone does not
+// demonstrate that an in-game dispatch has used the pipeline.
+fn record_sun_plan(pass: usize, stage: &Stage) {
+    static LOGGED: [std::sync::Once; 2] = [const { std::sync::Once::new() }; 2];
+    LOGGED[pass].call_once(|| {
+        let promoted = stage.promoted_cbvs.len()
+            + stage.promoted_srvs.len()
+            + stage.promoted_table_srvs.len()
+            + stage.promoted_samplers.len()
+            + stage.promoted_table_uavs.len()
+            + usize::from(stage.promoted_bundle.is_some())
+            + usize::from(stage.promoted_uav_bundle.is_some());
+        tracing::info!(
+            "Jjamppong sun plan v1 hash={} lean={} promoted={}",
+            stage.shader.hash, stage.lean, promoted
+        );
+    });
+}
+
 /// Retry only an invalid layout that still has promotions to remove.
 /// A lean build cannot take this path again.
 fn retry_lean(can_reduce: bool, error: &windows::core::Error) -> bool {
@@ -934,7 +969,12 @@ impl HostPipeline {
     /// state `g`, or for one compute shader. With `quad`, the quad mask
     /// variant of the graphics one (`super::quad_pipeline`).
     pub(crate) fn new(shaders: &[Arc<Shader>], g: Option<&GraphicsState>, quad: bool) -> Option<HostPipeline> {
-        Self::build(shaders, g, quad, false, false)
+        let sun = sun_tile_pass(shaders);
+        let built = Self::build(shaders, g, quad, false, sun.is_some())?;
+        if let Some(pass) = sun {
+            record_sun_plan(pass, &built.stages[0]);
+        }
+        Some(built)
     }
 
     /// With `fallback`, replaced stages run their translation instead; with
@@ -2313,6 +2353,46 @@ fn root_signature(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn sun_case(stage: &'static str, hash: &str) -> Arc<Shader> {
+        Arc::new(Shader {
+            stage,
+            hash: hash.to_owned(),
+            cull: false,
+            container: Vec::new(),
+            builder_spilled: OnceLock::new(),
+            compile_started: Default::default(),
+            translated: OnceLock::new(),
+            unreplaced: OnceLock::new(),
+            quad: OnceLock::new(),
+        })
+    }
+
+    #[test]
+    fn sun_tile_both_compute_passes_use_distinct_slots() {
+        assert_eq!(sun_tile_pass(&[sun_case("compute", "2f03a2df10503cef")]), Some(0));
+        assert_eq!(sun_tile_pass(&[sun_case("compute", "9991e29feaa26e3e")]), Some(1));
+    }
+
+    #[test]
+    fn sun_tile_excludes_other_programs_and_graphics() {
+        for hash in ["2f03a2df10503cee", "9991e29feaa26e3f", "67353810417f6c19", "4e9b58cc637d9272"] {
+            assert_eq!(sun_tile_pass(&[sun_case("compute", hash)]), None);
+        }
+        for hash in ["2f03a2df10503cef", "9991e29feaa26e3e"] {
+            for stage in ["vertex", "mesh", "pixel"] {
+                assert_eq!(sun_tile_pass(&[sun_case(stage, hash)]), None);
+            }
+        }
+    }
+
+    #[test]
+    fn sun_tile_rejects_empty_and_multiple_stages() {
+        let a = sun_case("compute", "2f03a2df10503cef");
+        let b = sun_case("compute", "9991e29feaa26e3e");
+        assert_eq!(sun_tile_pass(&[]), None);
+        assert_eq!(sun_tile_pass(&[a, b]), None);
+    }
 
     #[test]
     fn invalid_pso_can_retry_only_while_promotions_remain() {

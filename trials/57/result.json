@@ -1,0 +1,29 @@
+{
+  "trial": 57,
+  "status": "pipeline-checked",
+  "sourceSha256": "d11b1b35e03dd5eb849ca0cdbc24e25985350255fae7064f5e240a3edbc4ad36",
+  "parentSourceSha256": "3c78d06e597c8d12e089ed71282b9908cfeb5733a98922bfe46d3273f77f54f7",
+  "measurement": null,
+  "upstream": {
+    "repository": "skuza-oss/vodka",
+    "pullRequest": 2571,
+    "author": "ripsnortntear",
+    "referenceCommit": "0f331e0875b1fec4acfb663a098a4d4bd7bc0fdc"
+  },
+  "rustTest": {
+    "passed": 1073,
+    "failed": 0,
+    "ignored": 42,
+    "sunCases": 3
+  },
+  "pipeline": {
+    "shaders": [
+      "2f03a2df10503cef",
+      "9991e29feaa26e3e"
+    ],
+    "verifiedPlans": 2,
+    "promotedBindings": 0,
+    "visualComparison": false
+  },
+  "buildSha256": "81282189c2c90145d3f412b3e98b44b701ca88f14b2cef556a210f7dc666367b"
+}

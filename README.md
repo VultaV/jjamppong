@@ -17,6 +17,7 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 | [VGLALALA/vodka-rdna v1.4.1-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/20b03d55a2f4e34706585714f9836d8be279c4a4) · [Alekesiii/JLVI 0.6.0](https://github.com/Alekesiii/JLVI/tree/c2f6d7f993d16c9e18bbcb92e63d0f730fb021a2) | 각각 실행별 프레임 시간 기록과 연속 프레임 간격 분석을 이식했습니다. |
 | LARP More Better [v0.5.1](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.1) · [v0.5.2 Hotfix Experimental](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.2-hotfix-experimental) | 두 배포 소스(`09feacd`, `42e1644`)를 대조했습니다. v0.5.1의 메모리 예산 정책을 참고해 관측기를 만들고, v0.5.2의 D3D12 분할 전환 처리와 8레인 그림자 연산, 화면 버퍼 3개 사용 방식을 각각 시험했습니다. |
 | LARP More Better [v0.5.3 Experimental](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.5.3-experimental) | 배포 소스(`1d8f7e7`)에서 빈 DirectStorage 요청의 작업자 깨우기 처리를 연구 사본에 이식해 단위 시험했습니다. |
+| [VODKA v0.7.6](https://github.com/skuza-oss/vodka/tree/0f331e0875b1fec4acfb663a098a4d4bd7bc0fdc) · [ripsnortntear의 PR #2571](https://github.com/skuza-oss/vodka/pull/2571) | [57차](trials/57/)에서 두 태양광 타일 셰이더의 바인딩 선택을 이식했습니다. 짬뽕에서 각 파이프라인 생성 결과를 따로 기록합니다. |
 
 ### LARP More Better에서 가져온 변경과 시험 범위
 
@@ -125,3 +126,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [50](trials/50/) | 분리된 RT 힙의 반환 지연을 하드웨어에서 검증 | 하드웨어 시험 | — | — | — |
 | [53](trials/53/) | 4 MiB RT 힙의 세대별 회수 기록 추가 | 하드웨어 시험 | — | — | — |
 | [55](trials/55/) | RT 타일 매핑 해제 대기열을 고정 힙 16개로 제한 | 하드웨어 시험 | — | — | — |
+| [57](trials/57/) | 태양광 타일 셰이더 두 개의 바인딩 처리 수정 | 렌더링 경로 검증 | — | — | — |
