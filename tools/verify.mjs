@@ -7,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort();
@@ -50,6 +50,14 @@ for (const n of trials) {
       assert.equal(r.sourceSha256, r.parentSourceSha256);
       assert.deepEqual(r.checks, {"syntheticPassed":12,"failed":0,"hardwareRuns":1,"trackedLists":62,"selected":348,"missing":0,"unsubmitted":0,"performanceVerdict":null});
       for (const file of ["goal-road/lmb-confirm95.mjs","goal-road/lmb-confirm95.test.mjs","goal-road/lmb-defer95-source.mjs","goal-road/lmb-defer95.mjs","goal-road/lmb-defer95.test.mjs","goal-road/lmb-order85.mjs","goal-road/lmb-order85.test.mjs","goal-road/lmb-sent93.mjs","goal-road/lmb-sent93.test.mjs"]) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'), r.sha256[file]);
+      }
+    }
+    if (r.trial === 96) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.sourceSha256, r.parentSourceSha256);
+      assert.deepEqual(r.checks, {"syntheticPassed":6,"failed":0,"hardwareRuns":2,"checkedSelections":724,"frames":3386,"averageMet":false,"lowMet":true,"performanceVerdict":null});
+      for (const file of ['goal-road/lmb-repeat96.mjs', 'goal-road/lmb-repeat96.test.mjs']) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'), r.sha256[file]);
       }
     }
