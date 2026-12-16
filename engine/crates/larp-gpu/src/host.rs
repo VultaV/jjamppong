@@ -13697,15 +13697,25 @@ impl HostList {
         // SAFETY: an open list; both buffers are live and the ranges inside
         // them (checked above).
         unsafe {
-            order_card_copy(
-                was_readable,
-                len,
-                || transition(&buffer, constants, D3D12_RESOURCE_STATE_COPY_DEST),
-                || uav_barrier_for(&shadow.buffer),
-                |barriers| self.list.ResourceBarrier(barriers),
-            );
+            let scoped = crate::barriers::snapshot_enabled();
+            let region = Some((&shadow.buffer, offset, len));
+            if scoped {
+                crate::barriers::snapshot_before(&self.list7, self.compute, region, &buffer, at, len, was_readable);
+            } else {
+                order_card_copy(
+                    was_readable,
+                    len,
+                    || transition(&buffer, constants, D3D12_RESOURCE_STATE_COPY_DEST),
+                    || uav_barrier_for(&shadow.buffer),
+                    |barriers| self.list.ResourceBarrier(barriers),
+                );
+            }
             self.list.CopyBufferRegion(&buffer, at, &shadow.buffer, offset, len);
-            self.list.ResourceBarrier(&[transition(&buffer, D3D12_RESOURCE_STATE_COPY_DEST, constants)]);
+            if scoped {
+                crate::barriers::snapshot_after(&self.list7, self.compute, region, &buffer, at, len);
+            } else {
+                self.list.ResourceBarrier(&[transition(&buffer, D3D12_RESOURCE_STATE_COPY_DEST, constants)]);
+            }
             c.readable = true;
             self.card_reads.lock().unwrap_or_else(|e| e.into_inner()).push((
                 std::ptr::from_ref(shadow) as usize,
@@ -13764,21 +13774,31 @@ impl HostList {
         self.note_gpu_commands(|| true);
         // SAFETY: an open list; all buffer ranges verified above.
         unsafe {
-            order_card_copy(
-                was_readable,
-                copy_len,
-                || transition(&buffer, constants, D3D12_RESOURCE_STATE_COPY_DEST),
-                || uav_barrier_for(&shadow.buffer),
-                |barriers| self.list.ResourceBarrier(barriers),
-            );
+            let scoped = crate::barriers::snapshot_enabled();
+            let region = (copy_len > 0).then_some((&shadow.buffer, offset, copy_len));
+            if scoped {
+                crate::barriers::snapshot_before(&self.list7, self.compute, region, &buffer, at, need, was_readable);
+            } else {
+                order_card_copy(
+                    was_readable,
+                    copy_len,
+                    || transition(&buffer, constants, D3D12_RESOURCE_STATE_COPY_DEST),
+                    || uav_barrier_for(&shadow.buffer),
+                    |barriers| self.list.ResourceBarrier(barriers),
+                );
+            }
             if copy_len > 0 {
                 self.list.CopyBufferRegion(&buffer, at, &shadow.buffer, offset, copy_len);
             }
             if let Some(zsrc) = zeros_src {
                 self.list.CopyBufferRegion(&buffer, at + copy_len, zsrc, 0, pad_len);
             }
-            self.list
-                .ResourceBarrier(&[transition(&buffer, D3D12_RESOURCE_STATE_COPY_DEST, constants)]);
+            if scoped {
+                crate::barriers::snapshot_after(&self.list7, self.compute, region, &buffer, at, need);
+            } else {
+                self.list
+                    .ResourceBarrier(&[transition(&buffer, D3D12_RESOURCE_STATE_COPY_DEST, constants)]);
+            }
             c.readable = true;
             if copy_len > 0 {
                 self.card_reads.lock().unwrap_or_else(|e| e.into_inner()).push((
