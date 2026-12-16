@@ -1,0 +1,21 @@
+{
+  "trial": 97,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 15,
+    "failed": 0,
+    "hardwareRuns": 1,
+    "shaders": 2,
+    "intervals": 11,
+    "frames": 1539,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-ab97.mjs": "2fcbbaf6f374fbb20ab2fb3d24630ef429e05fb721a294f501e97744b28f3e43",
+    "goal-road/lmb-ab97.test.mjs": "af3dfdc2f504eeee197c37a2a4a7aeb2a2f2c395e15ba1c7e6d6cfc008142509"
+  }
+}
