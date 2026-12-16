@@ -1,0 +1,147 @@
+{
+  "002e93a6cc2aa355": {
+    "label": "TraceShadowRays_Half",
+    "group": "shadow",
+    "source": "bench-lmb-anchor/shaders/replace/002e93a6cc2aa355.compute.hlsl#L1"
+  },
+  "0e64f14fae060d04": {
+    "label": "TraceShadowRays_Quarter",
+    "group": "shadow",
+    "source": "bench-lmb-anchor/shaders/replace/0e64f14fae060d04.compute.hlsl#L1"
+  },
+  "96ccb14ef981fd85": {
+    "label": "TraceShadowRays_Eighth",
+    "group": "shadow",
+    "source": "bench-lmb-anchor/shaders/replace/96ccb14ef981fd85.compute.hlsl#L1"
+  },
+  "dbdbf36298727135": {
+    "label": "TraceShadowRays_FullAdaptive",
+    "group": "shadow",
+    "source": "bench-lmb-anchor/shaders/replace/dbdbf36298727135.compute.hlsl#L1"
+  },
+  "2dc364df5d3278b8": {
+    "label": "FinalGather_0_1_1_0",
+    "group": "gi",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L678"
+  },
+  "940c2635dc1312f4": {
+    "label": "FinalGather_1_1_1_0",
+    "group": "gi",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L682"
+  },
+  "34fb51b8a0312e82": {
+    "label": "ScreenProbes_TemporalResolve_ReflectiveCaustics",
+    "group": "gi",
+    "source": "reports/vram/lmb-compare/42e1644/crates/larp-shader/src/emit/by_hash.rs#L473"
+  },
+  "f22a76fcb967ee59": {
+    "label": "ScreenProbes_TraceRays",
+    "group": "gi",
+    "source": "bench-lmb-anchor/shaders/replace/f22a76fcb967ee59.compute.hlsl#L1"
+  },
+  "71883e40620a567a": {
+    "label": "TemporalResolve2_Opaque_FrameStatistics",
+    "group": "reflection",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L681"
+  },
+  "6697dff15287e544": {
+    "label": "GatherRaymarchedLocalLightsClassified16",
+    "group": "lighting",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L719"
+  },
+  "6f225b641c5b0708": {
+    "label": "TV_Tiled_LocalLights",
+    "group": "lighting",
+    "source": "bench-lmb-anchor/crates/larp-shader/src/emit/by_hash/idle_lds_reads.rs#L43"
+  },
+  "764ca63daec9c616": {
+    "label": "BatchCullMeshlets_ParaboloidShadows",
+    "group": "shadow",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L723"
+  },
+  "982f3cccd5c04294": {
+    "label": "ReconstructRaymarchClassifiedNoAlpha",
+    "group": "raymarch",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L741"
+  },
+  "bc6ca78d5425c179": {
+    "label": "Gather_Classified_1",
+    "group": "gather",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L753"
+  },
+  "c7feccae4e01e454": {
+    "label": "Gather_Classified_0",
+    "group": "gather",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L756"
+  },
+  "117143a278e9a631": {
+    "label": "ScreenSpaceBentConesCheckerboard",
+    "group": "bent-cones",
+    "source": "bench-lmb-anchor/crates/larp-gpu/src/indirect.rs#L783"
+  },
+  "55679a0547649d0b": {
+    "label": "CS_Tree_BatchCull",
+    "group": "culling",
+    "source": "bench-lmb-anchor/crates/larp-shader/src/emit/by_hash/idle_lds_reads.rs#L49"
+  },
+  "6d7fe7745ab9c6d8": {
+    "label": "RaytraceVBuffer",
+    "group": "rt",
+    "source": "bench-lmb-anchor/shaders/replace/6d7fe7745ab9c6d8.compute.hlsl#L1"
+  },
+  "36f04a4ed0ad1d9b": {
+    "label": "GatherAlphaVBuffer_WithFar",
+    "group": "vbuffer",
+    "source": "bench-lmb-anchor/shaders/replace/36f04a4ed0ad1d9b.compute.hlsl#L1"
+  },
+  "caf96a3229145fa6": {
+    "label": "CollisionRaytraced",
+    "group": "rt",
+    "source": "bench-lmb-anchor/shaders/replace/caf96a3229145fa6.compute.hlsl#L1"
+  },
+  "f0c91b4d2578f5bf": {
+    "label": "CS_GenerateMaterialMasks",
+    "group": "material",
+    "source": "bench-lmb-anchor/shaders/replace/f0c91b4d2578f5bf.compute.hlsl#L1"
+  },
+  "1f1fbd86759b3da2": {
+    "label": "CS_ProjDecalReduceClassification_Scalarized",
+    "group": "decal",
+    "source": "bench-lmb-anchor/shaders/replace/1f1fbd86759b3da2.compute.hlsl#L1"
+  },
+  "2561af9577c47289": {
+    "label": "ptfx_CS_lightAtlas_Sprite",
+    "group": "lighting",
+    "source": "bench-lmb-anchor/shaders/replace/2561af9577c47289.compute.hlsl#L1"
+  },
+  "2d0cace65bc05bb2": {
+    "label": "PS_HairStrandVBuffer",
+    "group": "vbuffer",
+    "source": "bench-lmb-anchor/shaders/replace/2d0cace65bc05bb2.pixel.hlsl#L1"
+  },
+  "43e24028d4a1faef": {
+    "label": "PS_DeferredTextured",
+    "group": "gbuffer",
+    "source": "bench-lmb-anchor/shaders/replace/43e24028d4a1faef.pixel.hlsl#L1"
+  },
+  "43fc2af1f70920f1": {
+    "label": "PS_DeferredTexturedStdNC",
+    "group": "gbuffer",
+    "source": "bench-lmb-anchor/shaders/replace/43fc2af1f70920f1.pixel.hlsl#L1"
+  },
+  "64ea0f3428db6a24": {
+    "label": "PS_PropFoliageDeferredTo_GBuffer_490a951c",
+    "group": "gbuffer",
+    "source": "bench-lmb-anchor/shaders/replace/64ea0f3428db6a24.pixel.hlsl#L1"
+  },
+  "6539386abadf88c7": {
+    "label": "PS_PropFoliageDeferredTo_GBuffer_33e09f97",
+    "group": "gbuffer",
+    "source": "bench-lmb-anchor/shaders/replace/6539386abadf88c7.pixel.hlsl#L1"
+  },
+  "6318f669e4f17d65": {
+    "label": "Composite (vignette masks)",
+    "group": "composite",
+    "source": "reports/vram/lmb-compare/42e1644/crates/larp-gpu/src/tonemap.rs#L210"
+  }
+}
