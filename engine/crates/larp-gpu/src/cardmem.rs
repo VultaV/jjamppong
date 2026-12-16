@@ -1144,3 +1144,14 @@ pub(crate) fn water_snapshot() -> Option<(u64, u64, u64)> {
     let f = cached.figures?;
     Some((cached.frame, f.used, f.budget))
 }
+
+// A read of the existing cache only. Include placements since the last
+// sample. No new DXGI calls or blocking locks inside sparse submission.
+pub(crate) fn rt_idle_slack() -> Option<u64> {
+    let cached = LOOK.try_lock().ok()?;
+    let f = cached.figures?;
+    if cached.at?.elapsed() >= HELD || cached.frame.abs_diff(crate::frame::current()) > 1 || f.budget == 0 {
+        return None;
+    }
+    Some(f.target().saturating_sub(f.used).saturating_sub(cached.placed))
+}

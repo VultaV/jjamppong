@@ -1239,6 +1239,12 @@ pub(crate) fn log_removal_context() {
         return;
     }
     tracing::error!("device removal: {}", removal_context());
+    // Also reached from copy setup and descriptor creation. Those paths
+    // do not own a safe list snapshot. Never inspect registries here.
+    if dred_hw_on() && let Some(h) = host() {
+        let raw = h.removal_report(None);
+        tracing::error!("Jjamppong removal DRED v1{raw}");
+    }
     crate::tile_log::dump();
     let line = match LINE.try_lock() {
         Ok(line) => line,
@@ -12116,10 +12122,10 @@ impl Host {
             unsafe {
                 let waited = self.send_lists(&mut submitted, crate::queues::GRAPHICS, group).and_then(|value| {
                     self.card_sent(crate::queues::GRAPHICS);
-                    self.fences[crate::queues::GRAPHICS].SetEventOnCompletion(value, self.event)
+                    self.fences[crate::queues::GRAPHICS].SetEventOnCompletion(value, self.event).map(|_| value)
                 });
                 match waited {
-                    Ok(()) => {
+                    Ok(expected) => {
                         working(false);
                         let _waiting = crate::submitzones::within(crate::submitzones::Kind::Landings);
                         let _noted = crate::stall::doing(crate::stall::Doing::CardWait, this_submission);
@@ -12151,6 +12157,13 @@ impl Host {
                             }
                             #[cfg(not(feature = "diagnostics"))]
                             WaitForSingleObject(self.event, INFINITE);
+                        }
+                        // All wait backends converge here. A signalled event alone
+                        // cannot prove the fence reached this submission.
+                        let observed = self.fences[crate::queues::GRAPHICS].GetCompletedValue();
+                        if !jjam_sync_reached(expected, observed) {
+                            fail(format_args!("invalid synchronous completion expected={expected} observed={observed}{}{}",
+                                self.removal_data(&runs), last_notes(&runs)));
                         }
                         stood(started);
                         working(true);
@@ -12198,6 +12211,21 @@ impl Host {
         }
         cut_executed.fire();
         crate::cardzones::layers_unread();
+        // SAFETY: a plain query.
+        if unsafe { self.device.GetDeviceRemovedReason() }.is_err() {
+            // Flights sent ahead were settled before this submission was
+            // sent: the card stood in one of these lists.
+            for (n, run) in runs.iter().enumerate() {
+                let pipelines = run.pipelines.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                tracing::error!("the submission at the removal, list {n} of {}: pipelines {pipelines:?}", runs.len());
+            }
+            fail(format_args!(
+                "host GPU device removed after a submission of {} lists{}{}",
+                runs.len(),
+                self.removal_data(runs),
+                last_notes(runs)
+            ));
+        }
         FINISHED.store(this_submission, Ordering::Release);
         let gpu = prepared.elapsed();
         let prep_us = (prepared - started).as_micros() as u64;
@@ -12222,21 +12250,6 @@ impl Host {
                 .flat_map(|l| l.pipelines.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|s| s.to_string()).collect::<Vec<_>>())
                 .collect();
             tracing::warn!(ms = gpu.as_millis(), lists = runs.len(), ?pipelines, "host submission: slow, over 250 ms");
-        }
-        // SAFETY: a plain query.
-        if unsafe { self.device.GetDeviceRemovedReason() }.is_err() {
-            // Flights sent ahead were settled before this submission was
-            // sent: the card stood in one of these lists.
-            for (n, run) in runs.iter().enumerate() {
-                let pipelines = run.pipelines.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                tracing::error!("the submission at the removal, list {n} of {}: pipelines {pipelines:?}", runs.len());
-            }
-            fail(format_args!(
-                "host GPU device removed after a submission of {} lists{}{}",
-                runs.len(),
-                self.removal_data(runs),
-                last_notes(runs)
-            ));
         }
         submitting(3, runs.len());
         crate::vmcalls::set(crate::vmcalls::Phase::Back);
@@ -12312,6 +12325,13 @@ impl Host {
     /// "unsupported" (0x887A0004) for the breadcrumbs then means only that
     /// none were recorded.
     fn removal_data(&self, runs: &[&HostList]) -> String {
+        self.removal_report(Some(runs))
+    }
+
+    // None is the raw, once-only fallback. Empty full reports and raw
+    // reports differ: only the former may take range registry locks.
+    fn removal_report(&self, context: Option<&[&HostList]>) -> String {
+        let runs = context.unwrap_or_default();
         let Ok(dred) = self.device.cast::<ID3D12DeviceRemovedExtendedData1>() else {
             // vkd3d-proton has only the settings, as stubs: no data.
             return if dred_hw_on() { "; no device-removed data from this D3D12".to_owned() } else { DRED_OFF.to_owned() };
@@ -12349,8 +12369,10 @@ impl Host {
                             text.push_str(&format!("; {what}: {}", names.join(", ")));
                         }
                     }
-                    text.push_str(&crate::shadow::near(va));
-                    text.push_str(&crate::descriptor::host::near_heaps(va));
+                    if context.is_some() {
+                        text.push_str(&crate::shadow::near(va));
+                        text.push_str(&crate::descriptor::host::near_heaps(va));
+                    }
                 }
                 Ok(_) if dred_hw_on() => text.push_str("; no page fault recorded"),
                 Err(e) if dred_hw_on() => text.push_str(&format!("; no page-fault data ({e})")),
@@ -19699,4 +19721,17 @@ mod removal_report_tests {
         assert_eq!(plane_range(crate::barriers::WHOLE, shape), Some([0, 4, 0, 3, 0, 2]));
         assert_eq!(plane_range([3, 2, 0, 1, 0, 1], shape), None);
     }
+}
+
+fn jjam_sync_reached(expected: u64, observed: u64) -> bool {
+    observed != u64::MAX && observed >= expected
+}
+
+#[test]
+fn jjam_sync_removal_and_short_fence_are_not_completion() {
+    assert!(!jjam_sync_reached(8, 7));
+    assert!(jjam_sync_reached(8, 8));
+    assert!(jjam_sync_reached(8, 9));
+    assert!(!jjam_sync_reached(8, u64::MAX));
+    assert!(!jjam_sync_reached(u64::MAX, u64::MAX));
 }

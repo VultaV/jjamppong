@@ -3,7 +3,9 @@
 //! A plan precedes the queue call. "Sent" says only that the host call returned.
 use std::sync::{Mutex, OnceLock, atomic::{AtomicU64, Ordering::Relaxed}};
 
-const LIMIT: usize = 4096;
+// QA only. The previous ring wrapped 20789 entries before the first
+// world failure. 32768 rows cost 3.25 MiB plus metadata while enabled.
+const LIMIT: usize = 32768;
 type Row = [u64; 13];
 struct Ring {
     slots: Box<[Row]>,
@@ -67,14 +69,14 @@ pub(crate) fn note(event: Event, key: [u64; 4], buffer: u64, chunk: u32, class: 
 pub(crate) fn dump() {
     let Some(Some(log)) = LOG.get() else { return };
     let Some((wrapped, missed, rows)) = log.snapshot() else {
-        tracing::error!("Jjamppong tile v1 unavailable");
+        tracing::error!("Jjamppong tile v2 unavailable");
         return;
     };
-    tracing::error!("Jjamppong tile v1 start count={} wrapped={} missed={}", rows.len(), wrapped, missed);
+    tracing::error!("Jjamppong tile v2 start count={} wrapped={} missed={}", rows.len(), wrapped, missed);
     for chunk in rows.chunks(12) {
-        tracing::error!("Jjamppong tile v1 rows={:?}", chunk);
+        tracing::error!("Jjamppong tile v2 rows={:?}", chunk);
     }
-    tracing::error!("Jjamppong tile v1 end count={}", rows.len());
+    tracing::error!("Jjamppong tile v2 end count={}", rows.len());
 }
 
 #[cfg(test)]

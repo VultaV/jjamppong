@@ -90,7 +90,7 @@ fn idle_pressure() -> u32 {
 
 fn publish_idle(normal: &VecDeque<vram_idle::Token>, rt: &VecDeque<vram_idle::Token>) {
     let (full, short) = vram_idle::deadlines(normal, rt);
-    NEXT_RT_US.store(short, Ordering::Release);
+    NEXT_RT_US.store(if vram_idle::mode().pace { u64::MAX } else { short }, Ordering::Release);
     NEXT_IDLE_US.store(full, Ordering::Release);
 }
 
@@ -183,6 +183,7 @@ struct Registry {
     idle: VecDeque<(u64, u64, u32)>,
     // Opt-in RT tokens only. Ordinary schedules retain the original FIFO.
     rt_idle: VecDeque<vram_idle::Token>,
+    pace: vram_idle::Pace,
     idle_stats: [vram_idle::Stats; CLASSES],
     dead: Vec<u64>,
 }
@@ -191,7 +192,7 @@ struct Registry {
 unsafe impl Send for Registry {}
 
 static SPARSE: Mutex<Registry> =
-    Mutex::new(Registry { buffers: BTreeMap::new(), next: 0, to_map: BTreeSet::new(), idle: VecDeque::new(), rt_idle: VecDeque::new(), idle_stats: [vram_idle::EMPTY; CLASSES], dead: Vec::new() });
+    Mutex::new(Registry { buffers: BTreeMap::new(), next: 0, to_map: BTreeSet::new(), idle: VecDeque::new(), rt_idle: VecDeque::new(), pace: vram_idle::Pace::EMPTY, idle_stats: [vram_idle::EMPTY; CLASSES], dead: Vec::new() });
 
 fn registry() -> std::sync::MutexGuard<'static, Registry> {
     SPARSE.lock().unwrap_or_else(|e| e.into_inner())
@@ -563,7 +564,7 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
     let mut ended: Vec<ID3D12Resource> = Vec::new();
     {
         let mut r = registry();
-        let Registry { buffers, to_map, idle, rt_idle, idle_stats, dead, .. } = &mut *r;
+        let Registry { buffers, to_map, idle, rt_idle, idle_stats, dead, pace, .. } = &mut *r;
         let measure = vram_idle::mode().stats;
         for (id, c) in std::mem::take(to_map) {
             let Some(e) = buffers.get_mut(&id) else { continue };
@@ -590,7 +591,18 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
         }
         let level = if !allow_early || rt_idle.is_empty() { 0 } else { idle_pressure() };
         let mut batch = vram_idle::Batch::default();
-        while let Some(((at, id, c), early)) = batch.pop(idle, rt_idle, now, level) {
+        let paced = vram_idle::mode().pace && !rt_idle.is_empty();
+        let spread = paced && vram_idle::deadline(rt_idle, IDLE_US) <= now && {
+            let a = idle_stats[Class::Positions as usize];
+            let b = idle_stats[Class::Structures as usize];
+            pace.begin(crate::queue::presented(), crate::cardmem::rt_idle_slack(), idle_pressure(),
+                       a.idle.saturating_add(b.idle), a.errors.saturating_add(b.errors))
+        };
+        while let Some(((at, id, c), early)) = if paced {
+            pace.next(idle, rt_idle, now, spread)
+        } else {
+            batch.pop(idle, rt_idle, now, level)
+        } {
             let Some(e) = buffers.get_mut(&id).filter(|e| !e.dead) else { continue };
             if !e.chunks.get(&c).is_some_and(|k| k.mapped && k.users == 0 && k.idle_at == Some(at)) {
                 continue;
@@ -598,6 +610,9 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
             let Some(k) = e.chunks.remove(&c) else { continue };
             let reason = if early { crate::tile_log::Event::EarlyNull } else { crate::tile_log::Event::IdleNull };
             k.tiles.note(reason, id, c, e.class as usize);
+            if paced && e.class != Class::Geometry && e.chunk <= 1 << 20 {
+                pace.accepted(e.chunk);
+            }
             if early { batch.accepted(e.chunk); }
             if measure && e.class != Class::Geometry {
                 idle_stats[e.class as usize].schedule(e.chunk, early);
@@ -751,7 +766,12 @@ pub(crate) fn report_pressure_idle() {
         let read = |c: &[AtomicU64; CLASSES]| c[i].load(Ordering::Relaxed);
         (i, reg.idle_stats[i], read(&HELD), read(&MAPPED), read(&REFUSED), read(&WHOLE))
     });
+    let pace = reg.pace;
     drop(reg);
+    if mode.pace {
+        tracing::info!(limited_frames = pace.limited_frames, limited_calls = pace.limited_calls,
+            scheduled = pace.scheduled, peak = pace.peak, bypasses = pace.bypasses, "Jjamppong RT pace v1");
+    }
     for (class, row, held, chunks, refused, whole) in snapshots {
         tracing::info!(
             class, trim = mode.early, held, chunks, refused, whole, idle = row.idle, peak = row.peak,
