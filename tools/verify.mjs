@@ -7,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101, 102];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort((a,b) => Number(a)-Number(b));
@@ -126,6 +126,35 @@ for (const n of trials) {
       assert.equal(createHash('sha256').update(JSON.stringify(r.archived)).digest('hex'),
         '27c5841c959e185aee0e0bc28f942980deba7b00db0d3e7ae3fed9872a274d0b');
       for (const file of ['goal-road/lmb-uav101.mjs','goal-road/lmb-uav101.test.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
+      }
+    }
+    if (r.trial === 102) {
+      assert.equal(r.status, 'tooling');
+      assert.equal(r.sourceSha256, r.parentSourceSha256);
+      assert.deepEqual(r.checks, {syntheticPassed:7,failed:0,releasedSteps:6,verifiedMotions:4,
+        usableNewRuns:0,autoAdopt:false,performanceVerdict:null});
+      assert.deepEqual(r.minute,{seq:7,reason:'unfocused',started:false,exitCode:0});
+      assert.deepEqual(r.controller,{
+        inputSha256:'e436e9e4bfb430b6dbfe976e450dc3947eeb1039b20b8248eda59a6061401a41',
+        outputSha256:'205f5d1ffd6d2a30856a5c02b524e66311735210faff7ed7c47f64619441bc96',
+        matchedArchivedOutput:true});
+      assert.deepEqual(r.windows.map(w=>[w.arm,w.firstWakeMs,w.gameplayMs,w.commandMs,w.floorMs]),
+        [['pad-101',17447,22850,null,22000],['pad-102',18384,null,21558,17000]]);
+      for (const w of r.windows) {
+        assert.equal(w.expiresMs,w.firstWakeMs+4600);
+        assert.equal(w.startMs,Math.max(w.firstWakeMs,w.floorMs));
+        assert.equal(w.earliestMs,w.startMs+950);
+        const inside=t=>t>=w.earliestMs&&t<=w.expiresMs&&(w.gameplayMs===null||t<w.gameplayMs);
+        assert.equal(w.fitsFirstReport,inside(w.earliestMs));
+        assert.equal(w.observedWithinWindow,w.commandMs===null?null:inside(w.commandMs));
+      }
+      const {actions,registration}=r.camera;
+      assert.deepEqual(actions,['player','wake','pan-right','pan-left','tilt-up','tilt-down']);
+      assert.deepEqual(registration.map(m=>m.op),actions.slice(2));
+      assert.deepEqual(registration.map(m=>[m.axis,m.median4kPx,m.direction,m.good]),
+        [['x',-224,'left',true],['x',224,'right',true],['y',12,'down',true],['y',-12,'up',true]]);
+      for (const file of ['goal-road/lmb-wake102.mjs','goal-road/lmb-wake102.test.mjs','goal-road/lmb-arm102-source.mjs']) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
       }
     }

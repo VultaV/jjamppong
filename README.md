@@ -61,6 +61,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 
 [101차 분석기](goal-road/lmb-uav101.mjs)는 [100차](trials/100/)에서 확인한 [Kelvaroq](https://kelvaroq.eu/#memory) contributors의 0.3.1 test.46과 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 동기화 조건 차이를 조사하기 위해 작성했습니다. [99차](trials/99/)의 기존 셰이더 98개를 UAV 사용 방식에 따라 분류했습니다. [검증 결과와 한계](trials/101/README.md)
 
+[102차 카메라 검증 도구](goal-road/lmb-wake102.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 [95차](trials/95/) 격리 컨트롤러를 사용한 101·102차 기록을 대조합니다. [소스 변환기](goal-road/lmb-arm102-source.mjs)는 두 시험 이름을 추가한 변경을 재현합니다. [카메라 검증 결과와 측정 한계](trials/102/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -163,3 +165,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [99](trials/99/) | 기존 네이티브 4K 7개 실행의 작업별 시간과 절감 시나리오 | 분석 도구 검증 | — | — | — |
 | [100](trials/100/) | Kelvaroq의 직접 읽기 후보와 VRAM 예산·대기 시간 대조 | 분석 도구 검증 | — | — | — |
 | [101](trials/101/) | 연산 셰이더 98개의 배리어와 UAV 읽기·쓰기·원자 연산 분류 | 분석 도구 검증 | — | — | — |
+| [102](trials/102/) | 첫 시점 전환 신호 확인 시각 조정과 네 방향 카메라 이동 확인 | 조작 검증 | — | — | — |

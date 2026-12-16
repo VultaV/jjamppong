@@ -1,0 +1,98 @@
+{
+  "trial": 102,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 7,
+    "failed": 0,
+    "releasedSteps": 6,
+    "verifiedMotions": 4,
+    "usableNewRuns": 0,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-wake102.mjs": "17c2724d9a3e6eef5a530994e0978ed9393f5badb4fa91aa5f1863a7327eb7e4",
+    "goal-road/lmb-wake102.test.mjs": "a91f7b6f2e9989784cf8e2937b696066d878b3f9e757d54b6e1868503ce58b48",
+    "goal-road/lmb-arm102-source.mjs": "c9508ff5c9ba576567d009e4cc81cf99e12b5bf46f3416d2926219b3489eedd3"
+  },
+  "controller": {
+    "inputSha256": "e436e9e4bfb430b6dbfe976e450dc3947eeb1039b20b8248eda59a6061401a41",
+    "outputSha256": "205f5d1ffd6d2a30856a5c02b524e66311735210faff7ed7c47f64619441bc96",
+    "matchedArchivedOutput": true
+  },
+  "windows": [
+    {
+      "arm": "pad-101",
+      "firstWakeMs": 17447,
+      "gameplayMs": 22850,
+      "commandMs": null,
+      "floorMs": 22000,
+      "expiresMs": 22047,
+      "startMs": 22000,
+      "earliestMs": 22950,
+      "fitsFirstReport": false,
+      "observedWithinWindow": null
+    },
+    {
+      "arm": "pad-102",
+      "firstWakeMs": 18384,
+      "gameplayMs": null,
+      "commandMs": 21558,
+      "floorMs": 17000,
+      "expiresMs": 22984,
+      "startMs": 18384,
+      "earliestMs": 19334,
+      "fitsFirstReport": true,
+      "observedWithinWindow": true
+    }
+  ],
+  "camera": {
+    "actions": [
+      "player",
+      "wake",
+      "pan-right",
+      "pan-left",
+      "tilt-up",
+      "tilt-down"
+    ],
+    "registration": [
+      {
+        "op": "pan-right",
+        "direction": "left",
+        "axis": "x",
+        "median4kPx": -224,
+        "good": true
+      },
+      {
+        "op": "pan-left",
+        "direction": "right",
+        "axis": "x",
+        "median4kPx": 224,
+        "good": true
+      },
+      {
+        "op": "tilt-up",
+        "direction": "down",
+        "axis": "y",
+        "median4kPx": 12,
+        "good": true
+      },
+      {
+        "op": "tilt-down",
+        "direction": "up",
+        "axis": "y",
+        "median4kPx": -12,
+        "good": true
+      }
+    ]
+  },
+  "minute": {
+    "seq": 7,
+    "reason": "unfocused",
+    "started": false,
+    "exitCode": 0
+  }
+}
