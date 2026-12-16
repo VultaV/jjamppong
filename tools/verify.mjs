@@ -7,7 +7,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101, 102, 103];
+const accepted = [53, 55, 57, 63, 66, 67, 75, 78, 80, 84, 87, 89, 94, 95, 96, 97, 99, 100, 101, 102, 103, 104];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort((a,b) => Number(a)-Number(b));
@@ -189,6 +189,52 @@ for (const n of trials) {
       for(const value of [q.fps,q.low1Fps,q.needMeanCutMs,q.low1MarginMs])
         assert(read(base+'README.md').includes(String(value)));
       for(const file of ['goal-road/lmb-focus103.mjs','goal-road/lmb-focus103.test.mjs','goal-road/lmb-focus103-source.mjs']) {
+        assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
+      }
+    }
+    if (r.trial === 104) {
+      assert.equal(r.status,'tooling');
+      assert.equal(r.sourceSha256,r.parentSourceSha256);
+      assert.deepEqual(r.checks,{syntheticPassed:4,failed:0,hardwareRuns:1,usableQaWindows:1,
+        pairedComparisons:0,autoAdopt:false,performanceVerdict:null});
+      assert.deepEqual(r.evidence,{extent:'3840x2160',output:[3840,2160],rtTier:'1.1',requestedCap:30,
+        fg:'no_request_or_route_in_samples',displayFg:0,presentSamples:27,matchedMrt:104,
+        dred:'hw',pageFaults:true,autoBreadcrumbs:false,programMarkers:false,foregroundRaises:1,
+        releaseSeq:7,interrupted:false,exitCode:0});
+      assert.deepEqual(r.comparisonCheck,{sameExe:true,sameInputDigest:true,sameFullDigest:true,
+        observable:12,matched:1,geometryCandidate:false,lightCandidate:false,
+        failures:['insufficient_spatial_coverage','displaced_geometry','unmatched_geometry','local_light_or_motion'],
+        reasons:['pre_wake','pre_minute'],matchedScene:false});
+      const prev=JSON.parse(read('trials/103/result.json')).qaBudget;
+      const q=r.qaBudget,round=x=>Number(x.toFixed(6));
+      assert.deepEqual([q.frames,q.totalUs,q.lowUs,q.targetFps,q.minLow1Fps],[1596,60008268,642139,30,25]);
+      assert.deepEqual([q.p95Ms,q.p99Ms,q.maxMs,q.gpu3dPct,q.detailedGpuTiming],[38.879,39.648,41.366,88.1606,false]);
+      assert.equal(q.needMeanCutMs,round(q.totalUs/(q.frames*1000)-1000/q.targetFps));
+      assert(Math.abs(q.low1MarginMs-(1000/q.minLow1Fps-q.lowUs/(q.lowCount*1000)))<0.00000051);
+      assert.equal(q.averageMet,q.fps>=q.targetFps);
+      assert.equal(q.low1Met,q.low1Fps>=q.minLow1Fps);
+      assert.deepEqual(r.phases.map(p=>p.trial),[103,104]);
+      assert.deepEqual(r.phases.map(p=>p.holds.map(h=>h.frames)),[[506,334,626],[510,333,625]]);
+      for (const p of r.phases) {
+        const all=p.trial===103?prev:q;
+        assert.equal(all.missed,all.frames);
+        for (const s of [all,...p.holds]) {
+          assert([s.frames,s.totalUs,s.lowUs].every(x=>Number.isSafeInteger(x)&&x>0));
+          assert.equal(s.fps,round(s.frames*1e6/s.totalUs));
+          assert.equal(s.meanMs,round(s.totalUs/s.frames/1000));
+          assert.equal(s.lowCount,Math.ceil(s.frames/100));
+          assert.equal(s.low1Fps,round(s.lowCount*1e6/s.lowUs));
+          assert.equal(s.over50ms,0);
+          if(s!==all)assert.equal(s.within30,0);
+        }
+        const freeTailUs=all.totalUs-all.lowUs;
+        assert.equal(p.upperFpsFreeTail,round(all.frames*1e6/freeTailUs));
+        assert.equal(p.remainingMsFreeTail,round(freeTailUs/all.frames/1000-1000/30));
+        for(const value of [all.fps,all.low1Fps,all.needMeanCutMs,p.upperFpsFreeTail,p.remainingMsFreeTail])
+          assert(read(base+'README.md').includes(String(value)));
+      }
+      for(const file of ['goal-road/lmb-holds104.mjs','goal-road/lmb-holds104.test.mjs',
+          'goal-road/lmb-markers104.mjs','goal-road/lmb-markers104.test.mjs']) {
         assert.equal(createHash('sha256').update(read(file)).digest('hex'),r.sha256[file]);
       }
     }

@@ -1,0 +1,167 @@
+{
+  "trial": 104,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 4,
+    "failed": 0,
+    "hardwareRuns": 1,
+    "usableQaWindows": 1,
+    "pairedComparisons": 0,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-holds104.mjs": "02ae3170b6541785364a751fb0fce18310a2501477fcdc002270409b589d9e97",
+    "goal-road/lmb-holds104.test.mjs": "1dfcae93dfd4ce2250e6daf94ec3be112a437b2ace1455be7620a1db392065b3",
+    "goal-road/lmb-markers104.mjs": "8b352c28a6ae5a25affa3c6d317caee1a7a3b2ddc5f9a4304a33f72518d8551a",
+    "goal-road/lmb-markers104.test.mjs": "7593f4ec406b699887e4e5ff7965c618e2ae2305b026c72aa4101a389d460c75"
+  },
+  "evidence": {
+    "extent": "3840x2160",
+    "output": [
+      3840,
+      2160
+    ],
+    "rtTier": "1.1",
+    "requestedCap": 30,
+    "fg": "no_request_or_route_in_samples",
+    "displayFg": 0,
+    "presentSamples": 27,
+    "matchedMrt": 104,
+    "dred": "hw",
+    "pageFaults": true,
+    "autoBreadcrumbs": false,
+    "programMarkers": false,
+    "foregroundRaises": 1,
+    "releaseSeq": 7,
+    "interrupted": false,
+    "exitCode": 0
+  },
+  "qaBudget": {
+    "frames": 1596,
+    "totalUs": 60008268,
+    "fps": 26.596335,
+    "low1Fps": 24.916724,
+    "lowCount": 16,
+    "lowUs": 642139,
+    "meanMs": 37.599165,
+    "p95Ms": 38.879,
+    "p99Ms": 39.648,
+    "maxMs": 41.366,
+    "over50ms": 0,
+    "missed": 1596,
+    "targetFps": 30,
+    "minLow1Fps": 25,
+    "needMeanCutMs": 4.265832,
+    "low1MarginMs": -0.133687,
+    "averageMet": false,
+    "low1Met": false,
+    "gpu3dPct": 88.1606,
+    "detailedGpuTiming": false
+  },
+  "comparisonCheck": {
+    "sameExe": true,
+    "sameInputDigest": true,
+    "sameFullDigest": true,
+    "observable": 12,
+    "matched": 1,
+    "geometryCandidate": false,
+    "lightCandidate": false,
+    "failures": [
+      "insufficient_spatial_coverage",
+      "displaced_geometry",
+      "unmatched_geometry",
+      "local_light_or_motion"
+    ],
+    "reasons": [
+      "pre_wake",
+      "pre_minute"
+    ],
+    "matchedScene": false
+  },
+  "phases": [
+    {
+      "trial": 103,
+      "holds": [
+        {
+          "frames": 506,
+          "totalUs": 19006912,
+          "fps": 26.621894,
+          "meanMs": 37.563067,
+          "lowCount": 6,
+          "lowUs": 237498,
+          "low1Fps": 25.263371,
+          "over50ms": 0,
+          "within30": 0
+        },
+        {
+          "frames": 334,
+          "totalUs": 12575918,
+          "fps": 26.558697,
+          "meanMs": 37.652449,
+          "lowCount": 4,
+          "lowUs": 159308,
+          "low1Fps": 25.108595,
+          "over50ms": 0,
+          "within30": 0
+        },
+        {
+          "frames": 626,
+          "totalUs": 23623082,
+          "fps": 26.499506,
+          "meanMs": 37.736553,
+          "lowCount": 7,
+          "lowUs": 277623,
+          "low1Fps": 25.214049,
+          "over50ms": 0,
+          "within30": 0
+        }
+      ],
+      "upperFpsFreeTail": 26.834979,
+      "remainingMsFreeTail": 3.931462
+    },
+    {
+      "trial": 104,
+      "holds": [
+        {
+          "frames": 510,
+          "totalUs": 18985515,
+          "fps": 26.862584,
+          "meanMs": 37.2265,
+          "lowCount": 6,
+          "lowUs": 232190,
+          "low1Fps": 25.840906,
+          "over50ms": 0,
+          "within30": 0
+        },
+        {
+          "frames": 333,
+          "totalUs": 12565429,
+          "fps": 26.501284,
+          "meanMs": 37.734021,
+          "lowCount": 4,
+          "lowUs": 158542,
+          "low1Fps": 25.229908,
+          "over50ms": 0,
+          "within30": 0
+        },
+        {
+          "frames": 625,
+          "totalUs": 23655716,
+          "fps": 26.420676,
+          "meanMs": 37.849146,
+          "lowCount": 7,
+          "lowUs": 283746,
+          "low1Fps": 24.669951,
+          "over50ms": 0,
+          "within30": 0
+        }
+      ],
+      "upperFpsFreeTail": 26.884017,
+      "remainingMsFreeTail": 3.863489
+    }
+  ]
+}

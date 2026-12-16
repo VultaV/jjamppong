@@ -46,6 +46,9 @@
 !/trials/103/
 !/trials/103/README.md
 !/trials/103/result.json
+!/trials/104/
+!/trials/104/README.md
+!/trials/104/result.json
 !/upstream.json
 
 # Even in allowed directories: no private material, builds, copied game files or caches.
