@@ -68,3 +68,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [13](trials/13/) | FSR Quality 시험 사본 준비 | 실행 보류 | — | — | — |
 | [14](trials/14/) | 기본 잠금 시험의 예열 구간 캡처 확인 | 측정 제외 | — | — | — |
 | [15](trials/15/) | 잠금 분산 시험 중 GPU 장치 손실 기록 | GPU 장치 손실 | — | — | — |
+| [16](trials/16/) | 후속 비교 사본의 실행 보류 | 실행 보류 | — | — | — |
