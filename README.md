@@ -41,6 +41,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 - ByBogdy의 Bogdy Menu [v0.3.1](https://github.com/ByBogdy/bogdy-menu/tree/v0.3.1)과 [v1.0.0](https://github.com/ByBogdy/bogdy-menu/releases/tag/v1.0.0)의 장면 저장 및 카메라 재생 방식을 비교해 장면 일치 검증 기준을 정했습니다. 메뉴 모드는 로드하지 않았습니다.
 - [PortWatch Lab](https://portwatch-vi.xyz/lab/)의 공개 측정 기준을 참고했습니다. 짬뽕의 수치는 로컬 시험 결과이며 공식 점수는 없습니다.
 
+[84차 분석기](goal-road/lmb-rt84.mjs)는 VODKA 기반 짬뽕의 RT 소유권 기록과 Mothercore에서 착안한 구간 집계를 대조합니다. [분석 방법과 출처](trials/84/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -133,3 +135,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [75](trials/75/) | 여러 네이티브 4K 실행에서 셰이더별 시간과 기록 누락을 대조 | 분석 도구 검증 | — | — | — |
 | [78](trials/78/) | 같은 실행에서 셰이더 두 버전의 GPU 시간과 합계를 검증 | 분석 도구 검증 | — | — | — |
 | [80](trials/80/) | 셰이더 변형 328개의 연산 순서 대조 및 GPU 자원 감소 후보 선별 | 분석 도구 검증 | — | — | — |
+| [84](trials/84/) | 월드 진입과 카메라 측정 구간에서 RT 생략 기록과 소유권 거부 횟수 분리 | 분석 도구 검증 | — | — | — |
