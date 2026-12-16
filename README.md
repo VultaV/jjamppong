@@ -66,3 +66,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [11](trials/11/) | 제어기 재개와 분할 제출 계획 검증 | 측정 | 37.235 | 34.833 | 28.348 |
 | [12](trials/12/) | 실시간 분할 시험 중 GPU 장치 손실 기록 | GPU 장치 손실 | — | — | — |
 | [13](trials/13/) | FSR Quality 시험 사본 준비 | 실행 보류 | — | — | — |
+| [14](trials/14/) | 기본 잠금 시험의 예열 구간 캡처 확인 | 측정 제외 | — | — | — |

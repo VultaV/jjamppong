@@ -248,8 +248,13 @@ fn written_layout(layout: u32) -> bool {
 fn side(layout: u32, access: u32, sync: u32, depth_unordered: bool) -> (u32, u32, u32) {
     // (ALL names every stage: no other bit goes with it. NONE goes with no
     // access.)
-    let with_copy = |sync: u32| if sync & SYNC_ALL != 0 || sync == SYNC_NONE { sync } else { sync | SYNC_COPY };
+    // A split marker identifies one half of a matched transition. Never
+    // turn it into a stage mask when widening reads for host copies.
+    let sync = if sync & SYNC_SPLIT != 0 { SYNC_SPLIT } else { sync };
+    let with_copy = |sync: u32| if sync == SYNC_SPLIT || sync & SYNC_ALL != 0 || sync == SYNC_NONE { sync } else { sync | SYNC_COPY };
     let (layout, access, sync) = match layout {
+        LAYOUT_DISPLAYED if access == ACCESS_NO_ACCESS => (LAYOUT_COMMON, access, sync),
+        LAYOUT_DISPLAYED if sync == SYNC_SPLIT => (LAYOUT_COMMON, ACCESS_COMMON, SYNC_SPLIT),
         LAYOUT_DISPLAYED => (LAYOUT_COMMON, ACCESS_COMMON, SYNC_ALL),
         LAYOUT_UNORDERED_ACCESS if depth_unordered => {
             if access == ACCESS_NO_ACCESS {
@@ -1376,6 +1381,7 @@ pub(crate) fn wait(list: &HostList, wait: Wait) {
 /// Sanitizes an enhanced-barrier `D3D12_BARRIER_SYNC` mask for a
 /// `D3D12_COMMAND_LIST_TYPE_COMPUTE` command list (`LARP_ASYNC_COMPUTE=1`).
 fn compute_sync(sync: u32) -> u32 {
+    if sync & SYNC_SPLIT != 0 { return SYNC_SPLIT; }
     // ALL, COMPUTE_SHADING, RAYTRACING, COPY, EXECUTE_INDIRECT, ALL_SHADING,
     // NON_PIXEL_SHADING, EMIT_POSTBUILD_INFO, CLEAR_UAV, BUILD/COPY RTAS, SPLIT.
     const VALID: u32 = SYNC_ALL | SYNC_COMPUTE_SHADING | 0x100 | SYNC_COPY | SYNC_EXECUTE_INDIRECT
@@ -2958,5 +2964,62 @@ mod copy_source_layout_tests {
         let mut ba = vec![b, a];
         dedup_globals_with(&mut ba, true);
         assert_eq!(ba, vec![b]);
+    }
+}
+
+#[cfg(test)]
+mod jjam_lmb_scope {
+    use super::*;
+
+    #[test]
+    fn split_half_survives_copy_expansion_and_compute_conversion() {
+        for (layout, expected) in [(LAYOUT_SHADER_RESOURCE, LAYOUT_GENERIC_READ),
+                                    (LAYOUT_GENERIC_READ, LAYOUT_GENERIC_READ),
+                                    (LAYOUT_DIRECT_GENERIC_READ, 25)] {
+            let (l,a,s) = side(layout, ACCESS_SHADER_RESOURCE, SYNC_SPLIT, false);
+            assert_eq!((a,s), (ACCESS_SHADER_RESOURCE | ACCESS_COPY_SOURCE, SYNC_SPLIT));
+            assert_eq!(compute_texture_side(s,a,l), (SYNC_SPLIT,a,expected));
+            let regular = side(layout, ACCESS_SHADER_RESOURCE, SYNC_COMPUTE_SHADING, false);
+            assert_eq!(regular, (l,a,SYNC_COMPUTE_SHADING | SYNC_COPY));
+        }
+    }
+
+    #[test]
+    fn split_and_no_access_survive_depth_and_present_remaps() {
+        for scope in [SYNC_SPLIT, SYNC_SPLIT | SYNC_COPY, SYNC_ALL | SYNC_SPLIT] {
+            assert_eq!(side(LAYOUT_UNORDERED_ACCESS, ACCESS_UNORDERED_ACCESS, scope, true),
+                       (LAYOUT_COMMON,ACCESS_COMMON,SYNC_SPLIT));
+            assert_eq!(side(LAYOUT_DISPLAYED, ACCESS_COMMON, scope, false),
+                       (LAYOUT_COMMON,ACCESS_COMMON,SYNC_SPLIT));
+            assert_eq!(compute_sync(scope),SYNC_SPLIT);
+        }
+        assert_eq!(side(LAYOUT_DISPLAYED, ACCESS_NO_ACCESS, SYNC_NONE, false),
+                   (LAYOUT_COMMON,ACCESS_NO_ACCESS,SYNC_NONE));
+        assert_eq!(side(LAYOUT_DISPLAYED, ACCESS_COMMON, SYNC_NONE, false),
+                   (LAYOUT_COMMON,ACCESS_COMMON,SYNC_ALL));
+    }
+
+    #[test]
+    fn both_halves_agree_on_access_and_layout_and_preserve_subresources() {
+        for split in [0, 1] {
+            let mut t = Texture {
+                sync: [SYNC_COMPUTE_SHADING;2],
+                access: [ACCESS_UNORDERED_ACCESS,ACCESS_SHADER_RESOURCE],
+                layout: [LAYOUT_UNORDERED_ACCESS,LAYOUT_SHADER_RESOURCE],
+                resource: std::ptr::null_mut(),
+                sub: [3,1,0,1,0,1],
+                flags: 0,
+            };
+            t.sync[split] = SYNC_SPLIT;
+            for i in 0..2 {
+                (t.layout[i],t.access[i],t.sync[i]) = side(t.layout[i],t.access[i],t.sync[i],false);
+            }
+            let out = sanitize_compute_texture(&t);
+            assert_eq!(out.access,[ACCESS_UNORDERED_ACCESS,ACCESS_SHADER_RESOURCE | ACCESS_COPY_SOURCE]);
+            assert_eq!(out.layout,[LAYOUT_UNORDERED_ACCESS,LAYOUT_GENERIC_READ]);
+            assert_eq!(out.sync[split], SYNC_SPLIT);
+            assert_eq!(out.sub,t.sub);
+            assert_eq!(out.flags,0);
+        }
     }
 }
