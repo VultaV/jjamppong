@@ -16255,13 +16255,6 @@ impl Meter {
                 making = crate::pipeline::making(),
             );
             crate::cardzones::report();
-            if crate::dlssfg::offdiag_enabled() {
-                let sampled_through = crate::queue::presented();
-                let (first, rows) = crate::draw::mrt_reasons::snapshot(sampled_through);
-                tracing::info!(first, sampled_through, rows = ?rows, "Jjamppong MRT outcomes v1");
-                let bindings = crate::draw::mrt_reasons::binding::snapshot(first,sampled_through);
-                tracing::info!(first, sampled_through, rows = ?bindings, "Jjamppong MRT binding v2");
-            }
             if let Some(report) = ON_EVERY_REPORT.get() {
                 report();
             }
@@ -18000,13 +17993,12 @@ pub(crate) struct OffBinding {
 }
 
 impl OffBinding {
-    pub(crate) fn sample(n: usize, has_depth: bool) -> (Option<Self>, Option<u64>) {
+    pub(crate) fn sample(n: usize, has_depth: bool) -> Option<Self> {
         if !has_depth || !(3..=8).contains(&n) || !crate::dlssfg::offdiag_enabled() {
-            return (None,None);
+            return None;
         }
         let counter = crate::queue::presented();
-        let probe = (counter > 0 && counter.is_multiple_of(61)).then_some(Self { counter, ..Self::default() });
-        (probe,Some(counter))
+        (counter > 0 && counter.is_multiple_of(61)).then_some(Self { counter, ..Self::default() })
     }
 
     fn extent(texture: &ID3D12Resource) -> Option<([u32; 2], u32)> {

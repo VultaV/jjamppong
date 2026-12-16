@@ -554,7 +554,6 @@ pub(crate) struct State {
     targets: Vec<usize>,
     depth: usize,
     off_binding: Option<crate::host::OffBinding>,
-    mrt_tag: Option<mrt_reasons::binding::Tag>,
     /// The bound targets as one number, for the zones of the card's time
     /// (`crate::cardzones::mark`): another set, another zone.
     targets_key: u64,
@@ -3685,7 +3684,6 @@ impl State {
             depth,
             targets_key,
             off_binding,
-            mrt_tag,
             depth_state,
             targets_noted,
             topology,
@@ -3777,7 +3775,6 @@ impl State {
         *depth = 0;
         *targets_key = 0;
         *off_binding = None;
-        *mrt_tag = None;
         *depth_state = 0;
         *targets_noted = None;
         *topology = 0;
@@ -4244,9 +4241,6 @@ impl State {
         self.depth_handle = depth;
         self.targets_set = true;
         if same {
-            if (3..=8).contains(&handles.len()) && self.depth_view.is_some() && crate::dlssfg::offdiag_enabled() {
-                mrt_reasons::binding::reused(self.mrt_tag, crate::queue::presented(), self.pending_replay);
-            }
             return;
         }
         self.target_views.clear();
@@ -4265,10 +4259,6 @@ impl State {
         }
         if self.pending_replay {
             self.targets_noted = None;
-            self.mrt_tag = None;
-            if (3..=8).contains(&handles.len()) && self.depth_view.is_some() && crate::dlssfg::offdiag_enabled() {
-                mrt_reasons::binding::deferred(crate::queue::presented());
-            }
             return;
         }
         self.targets_viewed(list);
@@ -4278,7 +4268,6 @@ impl State {
     /// views its handles named then.
     fn targets_viewed(&mut self, list: &HostList) {
         self.off_binding = None;
-        self.mrt_tag = None;
         let Some(host) = crate::host::host() else {
             return;
         };
@@ -4288,8 +4277,7 @@ impl State {
         self.targets.clear();
         let mut rtvs = std::mem::take(&mut self.scratch.rtvs);
         rtvs.clear();
-        let mut mrt_colors = [0u32; 8];
-        let (mut probe, mrt_counter) = crate::host::OffBinding::sample(self.target_handles.len(), self.depth_view.is_some());
+        let mut probe = crate::host::OffBinding::sample(self.target_handles.len(), self.depth_view.is_some());
         let collect_rr = crate::rr::gbuffer::active(self.target_handles.len(), self.depth_view.is_some());
         let mut gb_slots = smallvec::SmallVec::<[(usize, u32); 8]>::new();
         for record in &self.target_views {
@@ -4317,11 +4305,6 @@ impl State {
                 let fmt = desc.as_ref().map_or(0, |d| d.Format.0 as u32);
                 gb_slots.push((record.resource as usize, fmt));
             }
-            if mrt_counter.is_some() {
-                if let Some(slot) = mrt_colors.get_mut(rtvs.len()) {
-                    *slot = desc.as_ref().map_or(0, |d| d.Format.0 as u32);
-                }
-            }
             probe = probe.and_then(|b| b.color(rtvs.len(), texture, desc.as_ref()));
             self.targets.push(record.resource as usize);
             #[cfg(feature = "diagnostics")]
@@ -4345,14 +4328,6 @@ impl State {
         if dsv.is_some() && self.targets.len() >= 3 && rtvs.len() == self.target_handles.len() {
             self.off_binding = probe;
         }
-        self.mrt_tag = mrt_counter.map(|counter| {
-            let n = self.target_handles.len();
-            let known = self.targets.len() == n && rtvs.len() == n && dsv.is_some()
-                && gb_depth_fmt != 0 && mrt_colors.get(..n).is_some_and(|fmts| !fmts.contains(&0));
-            mrt_reasons::binding::Tag::viewed(counter,
-                self.off_binding.map(|b| (b.depth_format,b.colors)),
-                known.then_some((gb_depth_fmt,mrt_colors)))
-        });
         if collect_rr {
             // Missing records and unrepresentable null views shift the host slots.
             // Still show the binding to a probe, but never use it as a mapped pass.
@@ -10107,46 +10082,28 @@ impl State {
     /// Only successful host command recording is observed. Indirect counts
     /// may still be zero. A counter is NOT an exact present-to-draw join.
     fn offdiag_draw(&self, kind: &'static str) {
-        let Some(bound) = self.off_binding else {
-            if self.mrt_tag.is_some() || ((3..=8).contains(&self.target_handles.len())
-                && self.depth_view.is_some() && crate::dlssfg::offdiag_enabled()) {
-                mrt_reasons::binding::unbound(self.mrt_tag, crate::queue::presented(), self.pending_replay);
-            }
-            return
-        };
-        use self::mrt_reasons as reason;
-        let note = |flag| reason::note(bound.counter, bound.depth_format, bound.colors, flag);
-        if self.pending_replay { return note(reason::REPLAY); }
-        if self.depth == 0 || self.targets.len() < 3 { return note(reason::TARGETS); }
-        let now = crate::queue::presented();
-        if bound.counter != now {
-            reason::binding::crossed(bound.counter,now,bound.depth_format,bound.colors);
-            return note(reason::CHANGED);
-        }
-        let ([v], [s]) = (self.viewports.as_slice(), self.scissors.as_slice()) else { return note(reason::VIEWS); };
+        let Some(bound) = self.off_binding else { return };
+        if self.pending_replay || self.depth == 0 || self.targets.len() < 3
+            || bound.counter != crate::queue::presented() { return; }
+        let ([v], [s]) = (self.viewports.as_slice(), self.scissors.as_slice()) else { return };
         let vp = [v.TopLeftX, v.TopLeftY, v.Width, v.Height];
         if !vp.iter().all(|x| x.is_finite()) || v.Width <= 0.0 || v.Height <= 0.0
-            || s.left >= s.right || s.top >= s.bottom { return note(reason::INVALID); }
+            || s.left >= s.right || s.top >= s.bottom { return; }
         let rect = [s.left, s.top, s.right, s.bottom];
         let swap = crate::host::OffBinding::latest_swap();
-        if swap.contains(&0) { return note(reason::NO_SWAP); }
+        if swap.contains(&0) { return; }
         type Example = (crate::host::OffBinding, [u32; 4], [i32; 4], [u32; 2]);
         static SEEN: std::sync::Mutex<(u64, Vec<Example>)> = std::sync::Mutex::new((0, Vec::new()));
-        let Ok(mut seen) = SEEN.try_lock() else {
-            reason::binding::locked(bound.counter,bound.depth_format,bound.colors);
-            return note(reason::LOCK);
-        };
-        if seen.0 > bound.counter { drop(seen); return note(reason::STALE); }
+        let Ok(mut seen) = SEEN.try_lock() else { return };
+        if seen.0 > bound.counter { return; }
         if seen.0 != bound.counter {
             seen.0 = bound.counter;
             seen.1.clear();
         }
         let key = (bound, vp.map(f32::to_bits), rect, swap);
-        if seen.1.len() >= 12 { drop(seen); return note(reason::LIMIT); }
-        if seen.1.contains(&key) { drop(seen); return note(reason::DUPLICATE); }
+        if seen.1.len() >= 12 || seen.1.contains(&key) { return; }
         seen.1.push(key);
         drop(seen);
-        note(reason::RECORDED);
         tracing::info!(present_counter = bound.counter, kind, mrt = self.targets.len(),
             color_w = bound.color_size[0], color_h = bound.color_size[1],
             depth_w = bound.depth_size[0], depth_h = bound.depth_size[1],
@@ -12881,231 +12838,4 @@ mod lasts_tests {
         assert_matches_owe(&built);
         assert!(built.owes(5));
     }
-}
-
-pub(crate) mod mrt_reasons {
-// Inserted as a child of mrt_reasons. Independent ring with the v1 generation guard.
-// Each flag is existential in a lane, never a count or a substitute for a candidate.
-pub(crate) mod binding {
-    use super::{KEEP, LANES, PERIOD, Ring, lane};
-    static EVENTS: Ring = Ring::new();
-    const VIEWED: u16 = 1;
-    const ACCEPTED: u16 = 2;
-    const REJECTED: u16 = 4;
-    const REUSED: u16 = 8;
-    const DEFERRED: u16 = 16;
-    const NO_BIND: u16 = 32;
-    const OUT_NEXT: u16 = 64;
-    const OUT_OTHER: u16 = 128;
-    const IN_PREV: u16 = 256;
-    const IN_OTHER: u16 = 512;
-    const HINT: u16 = 1024;
-    const UNKNOWN: u16 = 2048;
-    const LOCK: u16 = 4096;
-    const SHAPE: u16 = 8192;
-    const DRAW: u16 = 16384;
-    const UNTAGGED: u16 = 32768;
-
-    #[derive(Clone, Copy)]
-    pub(crate) struct Tag { counter: u64, slot: usize, source: u16 }
-
-    fn sampled(n: u64) -> bool { n != 0 && n % PERIOD == 0 }
-
-    impl Tag {
-        fn mark(self, counter: u64, bits: u16) {
-            EVENTS.write(counter, self.slot, bits | self.source);
-        }
-        // Only an accepted v1 binding identifies a validated layout. For an
-        // unsampled or failed bind, use explicit descriptors as hints only.
-        pub(crate) fn viewed(counter: u64, accepted: Option<(u32, [u32;8])>,
-            descriptors: Option<(u32, [u32;8])>) -> Self {
-            let (slot, source) = match (accepted, descriptors) {
-                (Some((d,c)), _) => (lane(d,c),0),
-                (_, Some((d,c))) => (lane(d,c),HINT),
-                _ => (4, UNKNOWN),
-            };
-            let tag = Self { counter, slot, source };
-            if sampled(counter) {
-                let verdict = if accepted.is_some() { ACCEPTED }
-                    else if descriptors.is_none() { REJECTED | SHAPE } else { REJECTED };
-                tag.mark(counter, VIEWED | verdict);
-            }
-            tag
-        }
-        fn event(self, now: u64, bits: u16) {
-            if self.counter != now {
-                if sampled(self.counter) {
-                    self.mark(self.counter, bits | if now.checked_sub(self.counter) == Some(1) { OUT_NEXT } else { OUT_OTHER });
-                }
-                if sampled(now) {
-                    self.mark(now, bits | if now.checked_sub(self.counter) == Some(1) { IN_PREV } else { IN_OTHER });
-                }
-            } else if sampled(now) { self.mark(now,bits); }
-        }
-    }
-    pub(crate) fn reused(tag: Option<Tag>, now: u64, pending: bool) {
-        // A deferred target change need not match the previous host target.
-        if pending { EVENTS.write(now,4,REUSED | DEFERRED | UNKNOWN); }
-        else if let Some(t) = tag { t.event(now,REUSED); }
-        else { EVENTS.write(now,4,REUSED | UNTAGGED | UNKNOWN); }
-    }
-    pub(crate) fn deferred(now: u64) { EVENTS.write(now,4,DEFERRED | UNKNOWN); }
-    pub(crate) fn unbound(tag: Option<Tag>, now: u64, pending: bool) {
-        if let Some(t) = tag.filter(|_| !pending) { t.event(now,NO_BIND | DRAW); }
-        else { EVENTS.write(now,4,NO_BIND | DRAW | UNTAGGED | UNKNOWN); }
-    }
-    pub(crate) fn crossed(then: u64, now: u64, depth: u32, colors: [u32;8]) {
-        Tag { counter: then, slot: lane(depth,colors), source: 0 }.event(now,DRAW);
-    }
-    pub(crate) fn locked(then: u64, depth: u32, colors: [u32;8]) {
-        EVENTS.write(then,lane(depth,colors),LOCK | DRAW);
-    }
-    pub(crate) fn snapshot(first: u64, now: u64) -> [[u16;LANES];KEEP] {
-        std::array::from_fn(|i| {
-            let seq = first / PERIOD + i as u64;
-            if seq <= now/PERIOD { EVENTS.row(seq) } else { [0; LANES] }
-        })
-    }
-
-    #[cfg(test)]
-    mod tests {
-        use super::*;
-        #[test]
-        fn sampled_edge_and_reuse() {
-            let f = (20,[29,28,34,0,0,0,0,0]);
-            let t = Tag::viewed(60,None,Some(f));
-            reused(Some(t),61,false);
-            unbound(Some(t),61,false);
-            assert_eq!(EVENTS.row(1)[1],HINT | REUSED | NO_BIND | IN_PREV | DRAW);
-            let u = Tag::viewed(122,Some(f),None);
-            reused(Some(u),122,false);
-            crossed(122,123,f.0,f.1);
-            locked(122,f.0,f.1);
-            assert_eq!(EVENTS.row(2)[1],VIEWED | ACCEPTED | REUSED | OUT_NEXT | LOCK | DRAW);
-            Tag::viewed(183,None,Some(f));
-            assert_eq!(EVENTS.row(3)[1],VIEWED | REJECTED | HINT);
-            reused(Some(u),183,true);
-            assert_eq!(EVENTS.row(3)[4],REUSED | DEFERRED | UNKNOWN);
-            assert_eq!(snapshot(61,183)[3],[0;5]);
-        }
-    }
-}
-// Sampled command-recording outcomes. An absent flag is not proof that a draw didn't run.
-// Retain 32 sampled counters. A single word atomically binds its flags to the generation.
-// No mutexes, resource queries, allocations, or extra flushes inside the draw path.
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-
-const KEEP: usize = 32;
-const LANES: usize = 5;
-const WORDS: usize = KEEP * LANES;
-const PERIOD: u64 = 61;
-pub(crate) const REPLAY: u16 = 1;
-pub(crate) const TARGETS: u16 = 2;
-pub(crate) const CHANGED: u16 = 4;
-pub(crate) const VIEWS: u16 = 8;
-pub(crate) const INVALID: u16 = 16;
-pub(crate) const NO_SWAP: u16 = 32;
-pub(crate) const LOCK: u16 = 64;
-pub(crate) const STALE: u16 = 128;
-pub(crate) const LIMIT: u16 = 256;
-pub(crate) const DUPLICATE: u16 = 512;
-pub(crate) const RECORDED: u16 = 1024;
-
-fn lane(depth: u32, colors: [u32; 8]) -> usize {
-    if depth != 20 { return 4; }
-    match colors {
-        [29,28,28,28,34,28,0,0] => 0,
-        [29,28,34,0,0,0,0,0] => 1,
-        [29,28,28,28,28,28,0,0] => 2,
-        [41,61,61,0,0,0,0,0] => 3,
-        _ => 4,
-    }
-}
-
-struct Ring([AtomicU64; WORDS]);
-
-impl Ring {
-    const fn new() -> Self { Self([const { AtomicU64::new(0) }; WORDS]) }
-    fn write(&self, frame: u64, lane: usize, event: u16) {
-        if frame == 0 || frame % PERIOD != 0 || frame/PERIOD > (u64::MAX >> 16) { return; }
-        let seq = frame / PERIOD;
-        let cell = &self.0[seq as usize % KEEP * LANES + lane];
-        let mut old = cell.load(Relaxed);
-        loop {
-            let tag = old >> 16;
-            if tag > seq { return; }
-            let next = (if seq == tag { old } else { seq << 16 }) | u64::from(event);
-            if old == next { return; }
-            match cell.compare_exchange_weak(old, next, Relaxed, Relaxed) {
-                Ok(_) => return,
-                Err(actual) => old = actual,
-            }
-        }
-    }
-
-    fn row(&self, seq: u64) -> [u16; LANES] {
-        std::array::from_fn(|n| {
-            let bits = self.0[seq as usize % KEEP * LANES + n].load(Relaxed);
-            if bits >> 16 == seq { bits as u16 } else { 0 }
-        })
-    }
-}
-
-static RING: Ring = Ring::new();
-
-pub(crate) fn note(frame: u64, depth: u32, colors: [u32;8], event: u16) {
-    RING.write(frame, lane(depth, colors), event);
-}
-
-// Overlap snapshots, so a late write can still be observed in the next report.
-// Merge values with bitwise OR by counter. Values describe event presence, never counts.
-pub(crate) fn snapshot(now: u64) -> (u64, [[u16; LANES]; KEEP]) {
-    let last = now / PERIOD;
-    let first = last.saturating_sub(KEEP as u64 - 1).max(1);
-    (first * PERIOD, std::array::from_fn(|i| {
-        let seq = first + i as u64;
-        if seq <= last { RING.row(seq) } else { [0; LANES] }
-    }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn overwrite_and_late_write() {
-        let r = Ring::new();
-        r.write(0, 0, LOCK);
-        r.write(62, 0, LOCK);
-        assert_eq!(r.row(1), [0;5]);
-        r.write(61, 0, LOCK);
-        r.write(61, 0, RECORDED);
-        assert_eq!(r.row(1), [LOCK|RECORDED,0,0,0,0]);
-        r.write(61*33, 0, CHANGED);
-        r.write(61, 0, REPLAY);
-        assert_eq!(r.row(1), [0;5]);
-        assert_eq!(r.row(33), [CHANGED,0,0,0,0]);
-    }
-    #[test]
-    fn simultaneous_outcomes() {
-        let r = Ring::new();
-        std::thread::scope(|s| {
-            for event in [REPLAY,TARGETS,CHANGED,VIEWS,INVALID,NO_SWAP,LOCK,STALE,LIMIT,DUPLICATE,RECORDED] {
-                let ring = &r;
-                s.spawn(move || ring.write(122,2,event));
-            }
-        });
-        assert_eq!(r.row(2), [0,0,2047,0,0]);
-    }
-    #[test]
-    fn snapshot_and_formats() {
-        let fmt = [29,28,34,0,0,0,0,0];
-        assert_eq!(lane(19, fmt), 4);
-        assert_eq!(lane(20, [0;8]), 4);
-        note(61*37,20,fmt,REPLAY);
-        assert_eq!(snapshot(61*36+60).1[31], [0;5]);
-        let (first, rows) = snapshot(61*37);
-        assert_eq!(first,61*6);
-        assert_eq!(rows[31], [0,REPLAY,0,0,0]);
-    }
-}
 }

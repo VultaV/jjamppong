@@ -59,3 +59,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [04](trials/04/) | 관찰 중단 후 좌우 회전 검증 재개 | 조작 확인 | — | — | — |
 | [05](trials/05/) | 상하 회전 판정의 축소 비율 점검 | 조작 실패 | — | — | — |
 | [06](trials/06/) | 네이티브 4K에서 여섯 단계 자동 조작 검증 | 조작 검증 | — | — | — |
+| [07](trials/07/) | FSR Quality 정차 성능 기준 측정 | 측정 | 36.499 | 32.412 | 29.115 |
