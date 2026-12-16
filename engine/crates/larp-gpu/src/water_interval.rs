@@ -41,6 +41,7 @@ impl Window {
         // interval, so exclude that interval from both counts and time.
         let Some((begin, previous)) = self.begin else {
             self.begin = Some((now, crate::rt::water_counts()));
+        crate::list::c56obs::report(true);
             return;
         };
         debug_assert!(start >= begin);
@@ -50,6 +51,7 @@ impl Window {
             return;
         }
         crate::lmb_budget::report();
+        crate::list::c56obs::report(false);
         let next = crate::rt::water_counts();
         let counters = delta(previous, next);
         let [builds, updates, tops, rehydrates, copies, refused, site_drops] = counters.unwrap_or_default();
