@@ -1,0 +1,227 @@
+{
+  "trial": 105,
+  "status": "tooling",
+  "sourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "parentSourceSha256": "eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207",
+  "measurement": null,
+  "checks": {
+    "syntheticPassed": 9,
+    "failed": 0,
+    "hardwareRuns": 1,
+    "usableQaWindows": 1,
+    "autoAdopt": false,
+    "performanceVerdict": null
+  },
+  "sha256": {
+    "goal-road/lmb-labels105-source.mjs": "8330017f6543977cfe9cfd3bd18e289dde785ba984b050622b8c830369b3cec1",
+    "goal-road/lmb-account105.mjs": "08c639a2d979275cc5430d4fb4c8e622892e88aec7e8c186b058a9ae38e38deb",
+    "goal-road/lmb-account105.test.mjs": "3bb04ca869ce5bfd528c2efd6b07b28a70767afbcf34a13995ed1729accb483c",
+    "goal-road/qs-competition105.ps1": "90499874481abce1aac6ad23617db71665b60eb7279249a478701b743dd58965"
+  },
+  "controller": {
+    "inputSha256": "79ecab251d4e51c7f52ab5b9912ef2298f64b602b940b8ee8921446d9a95c49d",
+    "outputSha256": "57f61ee242895c8f413b18aa155438589e49f41f606f00f943f2f6fb5dec1de1"
+  },
+  "evidence": {
+    "extent": "3840x2160",
+    "output": [
+      3840,
+      2160
+    ],
+    "rtTier": "1.1",
+    "requestedCap": 30,
+    "fg": "no_request_or_route_in_samples",
+    "displayFg": 0,
+    "upscalerDispatches": 0,
+    "presentSamples": 27,
+    "matchedMrt": 108,
+    "dred": 1,
+    "foregroundRaises": 1,
+    "releaseSeq": 7,
+    "interrupted": false,
+    "exitCode": 0
+  },
+  "qaBudget": {
+    "frames": 1649,
+    "totalUs": 60000062,
+    "fps": 27.483305,
+    "low1Fps": 25.950514,
+    "lowCount": 17,
+    "lowUs": 655093,
+    "meanMs": 36.385726,
+    "p95Ms": 37.382,
+    "p99Ms": 38.123,
+    "maxMs": 39.252,
+    "over50ms": 0,
+    "missed": 1649,
+    "targetFps": 30,
+    "minLow1Fps": 25,
+    "needMeanCutMs": 3.052393,
+    "low1MarginMs": 1.465118,
+    "averageMet": false,
+    "low1Met": true,
+    "gpu3dPct": 90.6162,
+    "detailedGpuTiming": false
+  },
+  "account": {
+    "trial": 105,
+    "pre": {
+      "gamePct": 0,
+      "dwmPct": 0.19546,
+      "otherPct": 0.30755,
+      "totalPct": 0.50301,
+      "maxTotal": 0.88934,
+      "samples": 8,
+      "changed": 0,
+      "invalidSamples": 0,
+      "coveredMs": 3515,
+      "spanMs": 3515,
+      "coveragePct": 100,
+      "continuous": true,
+      "causalSpeedup": null
+    },
+    "live": {
+      "gamePct": 90.61641,
+      "dwmPct": 5.63402,
+      "otherPct": 0.00155,
+      "totalPct": 96.25198,
+      "maxTotal": 97.03931,
+      "samples": 61,
+      "changed": 0,
+      "invalidSamples": 0,
+      "coveredMs": 60000,
+      "spanMs": 60000,
+      "coveragePct": 100,
+      "continuous": true,
+      "causalSpeedup": null
+    },
+    "post": {
+      "gamePct": 0,
+      "dwmPct": 11.1269,
+      "otherPct": 0.18839,
+      "totalPct": 11.31529,
+      "maxTotal": 12.75195,
+      "samples": 15,
+      "changed": 0,
+      "invalidSamples": 0,
+      "coveredMs": 10507,
+      "spanMs": 10507,
+      "coveragePct": 100,
+      "continuous": true,
+      "causalSpeedup": null
+    },
+    "independentGamePct": 90.6162,
+    "difference": 0.00021,
+    "closelyAligned": true,
+    "intervals": [
+      {
+        "gamePct": 90.78531,
+        "dwmPct": 5.61662,
+        "otherPct": 0.00168,
+        "totalPct": 96.40361,
+        "maxTotal": 97.03931,
+        "samples": 21,
+        "changed": 0,
+        "invalidSamples": 0,
+        "coveredMs": 20000,
+        "spanMs": 20000,
+        "coveragePct": 100,
+        "continuous": true,
+        "causalSpeedup": null
+      },
+      {
+        "gamePct": 90.63381,
+        "dwmPct": 5.61247,
+        "otherPct": 0.00152,
+        "totalPct": 96.2478,
+        "maxTotal": 96.87692,
+        "samples": 21,
+        "changed": 0,
+        "invalidSamples": 0,
+        "coveredMs": 20000,
+        "spanMs": 20000,
+        "coveragePct": 100,
+        "continuous": true,
+        "causalSpeedup": null
+      },
+      {
+        "gamePct": 90.43012,
+        "dwmPct": 5.67298,
+        "otherPct": 0.00144,
+        "totalPct": 96.10454,
+        "maxTotal": 96.98436,
+        "samples": 21,
+        "changed": 0,
+        "invalidSamples": 0,
+        "coveredMs": 20000,
+        "spanMs": 20000,
+        "coveragePct": 100,
+        "continuous": true,
+        "causalSpeedup": null
+      }
+    ],
+    "attribution": "One physical 3D engine. Averages describe coincident activity only. No end-to-end speed or compositor cost prediction."
+  },
+  "holds": [
+    {
+      "first": 2361,
+      "last": 2883,
+      "frames": 523,
+      "totalUs": 18973968,
+      "fps": 27.564081,
+      "meanMs": 36.279098,
+      "lowCount": 6,
+      "lowUs": 230018,
+      "low1Fps": 26.084915,
+      "over50ms": 0,
+      "within30": 0
+    },
+    {
+      "first": 2950,
+      "last": 3294,
+      "frames": 345,
+      "totalUs": 12622235,
+      "fps": 27.332719,
+      "meanMs": 36.586188,
+      "lowCount": 4,
+      "lowUs": 154701,
+      "low1Fps": 25.856329,
+      "over50ms": 0,
+      "within30": 0
+    },
+    {
+      "first": 3361,
+      "last": 4009,
+      "frames": 649,
+      "totalUs": 23593589,
+      "fps": 27.507472,
+      "meanMs": 36.353758,
+      "lowCount": 7,
+      "lowUs": 269690,
+      "low1Fps": 25.955727,
+      "over50ms": 0,
+      "within30": 0
+    }
+  ],
+  "pressure": {
+    "intervals": 5,
+    "usagePct": [
+      94.426983,
+      94.548652
+    ],
+    "headroomBytes": [
+      780333056,
+      798728192
+    ],
+    "fenceMs": [
+      0.070018,
+      0.152312
+    ],
+    "copySnapshotsMiB": [
+      1829.5,
+      1829.5
+    ],
+    "overBudget": 0,
+    "wouldTrim": 0
+  }
+}

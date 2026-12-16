@@ -67,6 +67,8 @@ VODKA의 직접 기반은 **CNF larp**이며, 원래 Xbox Series 호환 계층�
 
 [104차 구간별 분석기](goal-road/lmb-holds104.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 [103차](trials/103/)와 104차 측정에서 카메라가 멈춘 세 구간을 따로 집계합니다. [104차 한정 마커 설정](goal-road/lmb-markers104.mjs)은 기본값으로 채택하지 않았습니다. [측정 결과와 장면 비교의 한계](trials/104/README.md)
 
+[105차 GPU 집계기](goal-road/lmb-account105.mjs)는 [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕과 Windows 데스크톱 창 관리자가 동일한 3D 엔진을 사용한 시간을 대조했습니다. [계측 방법과 결과](trials/105/README.md)
+
 외부 링크는 검토 당시의 원본 저장소와 릴리스를 가리킵니다. 일부 저장소와 태그는 현재 접근이 제한될 수 있습니다.
 
 ## 이력을 읽는 방법
@@ -172,3 +174,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [102](trials/102/) | 첫 시점 전환 신호 확인 시각 조정과 네 방향 카메라 이동 확인 | 조작 검증 | — | — | — |
 | [103](trials/103/) | 포커스 안정 확인 후 네이티브 4K 카메라 1분 측정 | 조작 검증 · 단일 표본 | 26.550 | 25.132 | 39.336 |
 | [104](trials/104/) | 카메라가 멈춘 세 구간의 프레임 시간과 30 FPS까지의 차이 | 분석 도구 검증 · 단일 표본 | 26.596 | 24.917 | 39.648 |
+| [105](trials/105/) | 게임과 데스크톱 창 관리자의 GPU 사용률을 동시 측정 | 계측 검증 · 단일 표본 | 27.483 | 25.951 | 38.123 |
