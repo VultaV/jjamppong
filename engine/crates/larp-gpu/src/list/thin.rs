@@ -1825,9 +1825,7 @@ fn commands(mut stream: &[u64]) -> impl Iterator<Item = (u64, &[u64])> {
 fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) {
     let (mut calls, mut closed) = (0, false);
     let mut skip = abandoned.load(Acquire);
-    let mut c56_prior=None;
     for (op, w) in commands(stream) {
-        let c56_previous=c56_prior.take();
         calls += 1;
         if calls % 64 == 0 {
             skip = abandoned.load(Acquire);
@@ -1846,12 +1844,7 @@ fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) 
         if skip && op != CLOSE && op != RESET {
             continue;
         }
-        if op==Plain::COPY_BUFFER as u64 || op==Plain::COPY_RESOURCE as u64
-          || op==Plain::COPY_RESOURCE_X as u64 || op==Plain::COPY_MEMORY as u64 {
-            let (handled,stamp)=super::c56obs::plain(c56_previous,||run_plain(op,list,w));
-            c56_prior=stamp;
-            if handled {continue;}
-        } else if run_plain(op, list, w) {
+        if run_plain(op, list, w) {
             continue;
         }
         let n = w.first().map_or(0, |&n| n as usize);
@@ -1951,7 +1944,6 @@ fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) 
             _ => {}
         }
     }
-    super::c56obs::calls(calls);
     (calls, closed)
 }
 
