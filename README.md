@@ -124,3 +124,4 @@ node tools/materialize.mjs ../vodka.git ../restored-source
 | [49](trials/49/) | 작은 복사 병합 간격 변경 후 GPU 중단 기록 | GPU 장치 손실 | — | — | — |
 | [50](trials/50/) | 분리된 RT 힙의 반환 지연을 하드웨어에서 검증 | 하드웨어 시험 | — | — | — |
 | [53](trials/53/) | 4 MiB RT 힙의 세대별 회수 기록 추가 | 하드웨어 시험 | — | — | — |
+| [55](trials/55/) | RT 타일 매핑 해제 대기열을 고정 힙 16개로 제한 | 하드웨어 시험 | — | — | — |

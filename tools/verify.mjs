@@ -6,7 +6,7 @@ import {restore} from './materialize.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const accepted = [53];
+const accepted = [53, 55];
 const expected = [...Array.from({length: 50}, (_, i) => i + 1), ...accepted]
   .map(id => String(id).padStart(2, '0'));
 const trials = fs.readdirSync(path.join(root, 'trials')).sort();

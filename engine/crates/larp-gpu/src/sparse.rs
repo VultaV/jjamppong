@@ -80,6 +80,8 @@ const IDLE_US: u64 = 2_000_000;
 
 #[path = "vram_idle.rs"]
 mod vram_idle;
+#[path = "mapped_hold.rs"]
+pub(crate) mod mapped_hold;
 static NEXT_RT_US: AtomicU64 = AtomicU64::new(u64::MAX);
 
 fn idle_pressure() -> u32 {
@@ -183,6 +185,7 @@ struct Registry {
     idle: VecDeque<(u64, u64, u32)>,
     // Opt-in RT tokens only. Ordinary schedules retain the original FIFO.
     rt_idle: VecDeque<vram_idle::Token>,
+    grace: mapped_hold::Grace,
     pace: vram_idle::Pace,
     idle_stats: [vram_idle::Stats; CLASSES],
     dead: Vec<u64>,
@@ -192,13 +195,13 @@ struct Registry {
 unsafe impl Send for Registry {}
 
 static SPARSE: Mutex<Registry> =
-    Mutex::new(Registry { buffers: BTreeMap::new(), next: 0, to_map: BTreeSet::new(), idle: VecDeque::new(), rt_idle: VecDeque::new(), pace: vram_idle::Pace::EMPTY, idle_stats: [vram_idle::EMPTY; CLASSES], dead: Vec::new() });
+    Mutex::new(Registry { buffers: BTreeMap::new(), next: 0, to_map: BTreeSet::new(), idle: VecDeque::new(), rt_idle: VecDeque::new(), grace: mapped_hold::Grace::empty(), pace: vram_idle::Pace::EMPTY, idle_stats: [vram_idle::EMPTY; CLASSES], dead: Vec::new() });
 
 fn registry() -> std::sync::MutexGuard<'static, Registry> {
     SPARSE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Whether [`send`] has immediate work (`to_map` or `dead` non-empty):
+/// Whether the next send must run (pending mapping review or `to_map` or `dead` non-empty):
 /// set under [`SPARSE`]'s lock, read without it.
 static URGENT: AtomicBool = AtomicBool::new(false);
 
@@ -356,6 +359,7 @@ impl Sparse {
             return None;
         };
         vram_idle::init();
+        mapped_hold::init();
         let id = {
             let mut r = registry();
             let id = r.next;
@@ -564,7 +568,7 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
     let mut ended: Vec<ID3D12Resource> = Vec::new();
     {
         let mut r = registry();
-        let Registry { buffers, to_map, idle, rt_idle, idle_stats, dead, pace, .. } = &mut *r;
+        let Registry { buffers, to_map, idle, rt_idle, idle_stats, dead, pace, grace, .. } = &mut *r;
         let measure = vram_idle::mode().stats;
         for (id, c) in std::mem::take(to_map) {
             let Some(e) = buffers.get_mut(&id) else { continue };
@@ -598,15 +602,22 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
             pace.begin(crate::queue::presented(), crate::cardmem::rt_idle_slack(), idle_pressure(),
                        a.idle.saturating_add(b.idle), a.errors.saturating_add(b.errors))
         };
-        while let Some(((at, id, c), early)) = if paced {
-            pace.next(idle, rt_idle, now, spread)
-        } else {
-            batch.pop(idle, rt_idle, now, level)
-        } {
-            let Some(e) = buffers.get_mut(&id).filter(|e| !e.dead) else { continue };
-            if !e.chunks.get(&c).is_some_and(|k| k.mapped && k.users == 0 && k.idle_at == Some(at)) {
-                continue;
-            }
+        let mut review = mapped_hold::Pass::new(grace, now);
+        loop {
+            let ((at, id, c), early, deferred) = if let Some(t) = review.next() {
+                (t, false, true)
+            } else {
+                let item = if paced { pace.next(idle, rt_idle, now, spread) }
+                    else { batch.pop(idle, rt_idle, now, level) };
+                let Some((t, early)) = item else { break };
+                (t, early, false)
+            };
+            // Every delayed token returns through the original ownership checks.
+            let entry = buffers.get_mut(&id).filter(|e| !e.dead && e.chunks.get(&c)
+                .is_some_and(|k| k.mapped && k.users == 0 && k.idle_at == Some(at)));
+            if deferred { review.rechecked(entry.is_some()); }
+            let Some(e) = entry else { continue };
+            if !deferred && !early && review.defer((at, id, c), e.class, e.chunk, || e.chunks.get(&c)?.tiles.fixed_generation()) { continue; }
             let Some(k) = e.chunks.remove(&c) else { continue };
             let reason = if early { crate::tile_log::Event::EarlyNull } else { crate::tile_log::Event::IdleNull };
             k.tiles.note(reason, id, c, e.class as usize);
@@ -644,7 +655,7 @@ fn send_impl(host: &crate::host::Host, allow_early: bool) {
             BUFFERS[class].fetch_sub(1, Ordering::Relaxed);
             ended.push(e.resource);
         }
-        URGENT.store(!to_map.is_empty() || !dead.is_empty(), Ordering::Release);
+        URGENT.store(!to_map.is_empty() || !dead.is_empty() || grace.pending(), Ordering::Release);
         publish_idle(idle, rt_idle);
     }
     if !unmaps.is_empty() {

@@ -2,7 +2,7 @@
   "repository": "https://github.com/skuza-oss/vodka",
   "tag": "v0.7.2",
   "commit": "eeb86aeed707beb080e1be68b2aec411ac8d9cbd",
-  "sourceSha256": "0201de6079536f1895f6093c4477c24d52e56797fdf582a0cae4f59b88191c09",
+  "sourceSha256": "3c78d06e597c8d12e089ed71282b9908cfeb5733a98922bfe46d3273f77f54f7",
   "originalFiles": [
     ".cargo/config.toml",
     ".gitignore",
@@ -978,6 +978,7 @@
     "crates/larp-gpu/src/list/thin.rs",
     "crates/larp-gpu/src/lmb_budget.rs",
     "crates/larp-gpu/src/lmb_discard.rs",
+    "crates/larp-gpu/src/mapped_hold.rs",
     "crates/larp-gpu/src/mip_bias.rs",
     "crates/larp-gpu/src/mips.rs",
     "crates/larp-gpu/src/mips/packing.rs",

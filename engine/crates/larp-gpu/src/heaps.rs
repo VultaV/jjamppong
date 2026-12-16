@@ -1121,6 +1121,9 @@ unsafe impl Send for Tiles {}
 unsafe impl Sync for Tiles {}
 
 impl Tiles {
+    pub(crate) fn fixed_generation(&self) -> Option<u64> {
+        (self.kind == Kind::CardTilesFixed).then_some(self.generation)
+    }
     pub(crate) fn note(&self, event: crate::tile_log::Event, id: u64, c: u32, class: usize) {
         if self.kind == Kind::CardTilesFixed {
             let key = [self.generation, self.number as u64, self.at, self.len];

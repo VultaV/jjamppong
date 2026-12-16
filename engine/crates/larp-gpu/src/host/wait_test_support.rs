@@ -302,7 +302,9 @@ fn sparse_rt_pressure_idle_hardware() {
     // before propagating the failure. A queue error or timeout must NOT bury.
     let number = STARTED.fetch_add(1, Ordering::AcqRel) + 1;
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if early {
+        if std::env::var_os("JJAM_MAPPED_CASE").is_some() {
+            crate::sparse::mapped_hold::exercise(host);
+        } else if early {
             crate::sparse::idle_test::rt_pressure(host);
         } else {
             crate::sparse::idle_test::rt_control(host);

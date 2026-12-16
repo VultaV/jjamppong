@@ -786,6 +786,7 @@ fn sweep() {
     crate::shadow::let_go_idle();
     crate::heaps::trim_idle_card_spare();
     crate::heaps::release_delay::report();
+    crate::sparse::mapped_hold::report();
     crate::ownedslab::trim_idle();
     let finished = finished();
     crate::shadow::trim_uploads(finished, now);
