@@ -963,3 +963,20 @@ mod tests {
         }
     }
 }
+
+
+pub(crate) fn qa_director() -> &'static str {
+    let base = BASE.load(Ordering::Acquire);
+    if base == 0 || !in_play(base) { return "unknown"; }
+    // SAFETY: same version-checked .data globals as cinematic_camera_active_in.
+    unsafe {
+        let read = |off: usize| ((base + off) as *const u64).read_unaligned();
+        let current = read(CAM_DOMINANT_DIRECTOR);
+        let gameplay = read(CAM_GAMEPLAY_DIRECTOR);
+        if !ptr_ok(current) || !ptr_ok(gameplay) { return "unknown"; }
+        if current == read(CAM_CINEMATIC_DIRECTOR) || current == read(CAM_CINEMATIC_ALT_DIRECTOR) {
+            return "cinematic";
+        }
+        if current == gameplay { "gameplay" } else { "non_gameplay" }
+    }
+}

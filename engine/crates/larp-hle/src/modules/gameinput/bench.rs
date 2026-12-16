@@ -13,6 +13,8 @@ pub(super) fn manual_input() {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Action {
     Player,
+    Wake,
+    Nudge,
     PanLeft,
     PanRight,
     TiltUp,
@@ -35,6 +37,8 @@ impl Action {
     fn parse(name: &str) -> Option<Self> {
         Some(match name {
             "player" => Self::Player,
+            "wake" => Self::Wake,
+            "nudge" => Self::Nudge,
             "pan-left" => Self::PanLeft,
             "pan-right" => Self::PanRight,
             "tilt-up" => Self::TiltUp,
@@ -62,7 +66,8 @@ impl Action {
     }
     fn frames(self) -> u64 {
         match self {
-            Self::Player => 4,
+            Self::Player | Self::Wake => 4,
+            Self::Nudge => 5,
             Self::PanLeft | Self::PanRight => 10,
             Self::TiltUp | Self::TiltDown => 5,
             Self::Walk | Self::Back | Self::StrafeLeft | Self::StrafeRight => 13,
@@ -75,6 +80,8 @@ impl Action {
         let mut p = PadState::default();
         match self {
             Self::Player => p.buttons = A,
+            Self::Wake => p.right_x = 0.55,
+            Self::Nudge => p.left_y = 0.55,
             Self::PanLeft => p.right_x = -0.55,
             Self::PanRight => p.right_x = 0.55,
             Self::TiltUp => p.right_y = 0.4,
@@ -165,7 +172,7 @@ fn valid_context(action: Action, scene: bool, menu: bool, on_foot: bool, used: b
 /// Only deterministic test actions can run independently of desktop focus.
 /// The normal live pad and every physical device keep their existing routing.
 fn test_action(a: Action) -> bool {
-    matches!(a, Action::Player | Action::PanLeft | Action::PanRight | Action::TiltUp | Action::TiltDown)
+    matches!(a, Action::Wake | Action::Nudge | Action::Player | Action::PanLeft | Action::PanRight | Action::TiltUp | Action::TiltDown)
 }
 
 fn isolated(dir: &Path) -> bool {
@@ -191,6 +198,7 @@ fn pilot_camera_only() {
 pub(super) struct Rig {
     local_test: bool,
     advertised: Instant,
+    phase: u8,
     dir: PathBuf,
     seq: u32,
     last_frame: u64,
@@ -228,6 +236,7 @@ impl Rig {
         Some(Self {
             local_test,
             advertised: now,
+            phase: 0,
             dir,
             seq: 1,
             last_frame: 0,
@@ -309,7 +318,13 @@ impl Rig {
         let frame = larp_gpu::queue::presented();
         let scene = larp_gpu::fsr::scene_started() || (local_test && crate::vehicle::in_world());
         let drive_enabled = self.drive_enabled;
+        let phase = self.phase;
+        let running = self.active.map(|s| s.action);
         let allowed = |action: Action, used: bool, why: &Refusal| {
+            let entry = matches!(action, Action::Wake | Action::Nudge);
+            if entry && !why.passes("entry_order", entry_allowed(action, local_test, phase, running)) {
+                return false;
+            }
             if why.fails("local_action", local_test && !test_action(action)) { return false; }
             if action == Action::Player {
                 return why.passes("player_scene", !scene) && why.passes("player_used", !used);
@@ -317,7 +332,10 @@ impl Rig {
             let menu = why.fails("mouselook_unavailable", !crate::mouselook::installed())
                 || why.fails("menu_or_pause", crate::mouselook::menu_or_paused().is_some())
                 || why.fails("radial_wheel", crate::mouselook::radial_wheel_active())
-                || why.fails("cinematic", crate::vehicle::is_cinematic_camera_active())
+                || why.fails("cinematic", if local_test {
+                    let d = crate::vehicle::qa_director();
+                    !(d == "gameplay" || (entry && d == "non_gameplay"))
+                } else { crate::vehicle::is_cinematic_camera_active() })
                 || why.fails("minigame_camera", crate::mouselook::camera_locked_for_minigame())
                 || why.fails("minigame_triggers", crate::native_actions::minigame_triggers_active());
             if action.driver() {
@@ -366,6 +384,10 @@ impl Rig {
             let can_pan = allowed(Action::PanRight, false, &reason);
             let why = reason.0.get().unwrap_or("ok");
             tracing::info!(frame, can_pan, why, "Jjamppong isolated camera v1");
+            let director = crate::vehicle::qa_director();
+            let can_wake = !can_pan && allowed(Action::Wake, false, &Refusal::default());
+            let can_nudge = !can_pan && allowed(Action::Nudge, false, &Refusal::default());
+            tracing::info!(frame, can_wake, can_nudge, director, "Jjamppong isolated wake v1");
         }
         if due {
             self.last_poll = now;
@@ -390,6 +412,7 @@ impl Rig {
                     && allowed(action, self.player_used, &refusal)
                 {
                     self.player_used |= action == Action::Player;
+                    self.phase = 3; // consumed on acceptance, even if interrupted
                     self.active = Some(Step {
                         seq,
                         action,
@@ -418,6 +441,11 @@ impl Rig {
         if interrupted || expired {
             let seq = step.seq;
             self.active = None;
+            if local_test && !interrupted {
+                self.phase = match step.action {
+                    Action::Player => 1, Action::Wake => 2, _ => 3,
+                };
+            }
             self.idle = sampled;
             tracing::info!(seq, frame, interrupted, "Jjamppong QA released");
             return real;
@@ -535,4 +563,31 @@ mod refusal_tests {
         assert_eq!(why.need::<u64>("fourth", None), None);
         assert_eq!(why.0.get(), Some("first"));
     }
+}
+
+// Only after PLAYER released cleanly. Another successful or interrupted
+// command permanently closes the entry sequence for this trial.
+fn entry_allowed(a: Action, local: bool, phase: u8, running: Option<Action>) -> bool {
+    local && match running {
+        Some(active) => a == active,
+        None => matches!((phase,a), (1,Action::Wake) | (2,Action::Nudge)),
+    }
+}
+#[cfg(test)]
+#[test]
+fn entry_one_shot() {
+    use Action::{Wake,Nudge};
+    for a in [Wake,Nudge] {
+        assert!(test_action(a));
+        assert_eq!(a.sample().buttons, 0);
+        assert!(a.frames() <= 5);
+        for phase in 0..4 {
+            assert!(!entry_allowed(a, false, phase, None));
+            assert_eq!(entry_allowed(a, true, phase, None), phase == if a == Wake {1} else {2});
+        }
+        assert!(entry_allowed(a, true, 3, Some(a)));
+    }
+    assert!(!entry_allowed(Nudge,true,3,Some(Wake)));
+    assert_eq!(Wake.sample().left_y, 0.0);
+    assert_eq!(Nudge.sample().right_x, 0.0);
 }
