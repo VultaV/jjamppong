@@ -2,7 +2,7 @@
   "repository": "https://github.com/skuza-oss/vodka",
   "tag": "v0.7.2",
   "commit": "eeb86aeed707beb080e1be68b2aec411ac8d9cbd",
-  "sourceSha256": "a1c092269cd252e4e30b09cf5f7a245fd40d292674e22a7abd6d646927d4997f",
+  "sourceSha256": "c84fdb8b117c170f48e986acd015ca84fd74331a0aa89e3bad30af29587b6c1b",
   "originalFiles": [
     ".cargo/config.toml",
     ".gitignore",
