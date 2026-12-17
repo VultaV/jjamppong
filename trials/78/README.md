@@ -1,6 +1,6 @@
 # 78차 · 같은 실행에서 GPU 시간 비교
 
-[skuza와 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 카드 시간 계측과 [67차의 구간 검사](../67/)를 이용한다. 원 프로젝트와 CNF larp, VIctory의 기여는 [출처와 기여](../../README.md#출처와-기여)에 정리했다. [75차](../75/)에서 확인한 컴퓨트 그룹 한 개를 분석한다.
+[skuza와 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 카드 시간 계측과 [67차의 구간 검사](../67/)를 이용한다. 원 프로젝트와 CNF larp, VIctory의 기여는 [출처와 기여](../../README.md#sources-and-credits)에 정리했다. [75차](../75/)에서 확인한 컴퓨트 그룹 한 개를 분석한다.
 
 ## 실행
 

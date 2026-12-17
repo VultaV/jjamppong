@@ -1,6 +1,6 @@
 # 80차 · 네이티브 4K 컴퓨트 셰이더 선별
 
-[skuza와 VODKA 기여자들의 v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)에서 온 셰이더 변환기, 호스트 파이프라인과 캐시 형식을 기준으로 삼았다. [75차](../75/)에서 반복 확인된 그룹을 대상으로 AMD의 D3D12 Shader Analyzer와 Microsoft의 DXC를 사용했다. CNF larp 및 VIctory를 포함한 기반 프로젝트와 기여자는 [출처와 기여](../../README.md#출처와-기여)에 정리했다.
+[skuza와 VODKA 기여자들의 v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)에서 온 셰이더 변환기, 호스트 파이프라인과 캐시 형식을 기준으로 삼았다. [75차](../75/)에서 반복 확인된 그룹을 대상으로 AMD의 D3D12 Shader Analyzer와 Microsoft의 DXC를 사용했다. CNF larp 및 VIctory를 포함한 기반 프로젝트와 기여자는 [출처와 기여](../../README.md#sources-and-credits)에 정리했다.
 
 ## 검사 방법
 

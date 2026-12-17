@@ -51,4 +51,4 @@ node goal-road/lmb-screen99.mjs 1.751841 2.492098 --plan trials/99/plan.json rev
 
 ## 출처
 
-[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 GPU 시간 기록과 메모리 처리, 짬뽕 [67차](../67/)의 구간 검산과 [97차](../97/)의 교대 측정에서 출발했다. [출처와 기여](../../README.md#출처와-기여)에서 기반 프로젝트를 확인할 수 있다. 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`로 유지했다.
+[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 GPU 시간 기록과 메모리 처리, 짬뽕 [67차](../67/)의 구간 검산과 [97차](../97/)의 교대 측정에서 출발했다. [출처와 기여](../../README.md#sources-and-credits)에서 기반 프로젝트를 확인할 수 있다. 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`로 유지했다.

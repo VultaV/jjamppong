@@ -23,6 +23,6 @@ node tools/verify.mjs
 
 ## 출처
 
-[skuza와 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 GPU 계측과 기존 Cone 간접광 실험을 사용했다. [78차 분석기](../78/)의 시간·균형 검사를 재사용한다. CNF larp 및 VIctory 기여자는 [프로젝트 출처](../../README.md#출처와-기여)에 정리했다.
+[skuza와 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반 짬뽕의 GPU 계측과 기존 Cone 간접광 실험을 사용했다. [78차 분석기](../78/)의 시간·균형 검사를 재사용한다. CNF larp 및 VIctory 기여자는 [프로젝트 출처](../../README.md#sources-and-credits)에 정리했다.
 
 저장소 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`로 유지했다. 교차 측정에 쓴 로컬 계측 빌드는 배포하지 않는다.

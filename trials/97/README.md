@@ -21,4 +21,4 @@ RX 9070 XT의 한 실행에서 [95차](../95/) RT 조회 순서와 기존 q12를
 
 ## 출처
 
-[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 GPU 계측과 파이프라인 처리, 짬뽕의 [67차](../67/), [78차](../78/), [89차](../89/) 시간 검산과 94·95차 실험을 이용했다. [출처와 기여](../../README.md#출처와-기여)를 참조한다. 기본 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`다.
+[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 GPU 계측과 파이프라인 처리, 짬뽕의 [67차](../67/), [78차](../78/), [89차](../89/) 시간 검산과 94·95차 실험을 이용했다. [출처와 기여](../../README.md#sources-and-credits)를 참조한다. 기본 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`다.

@@ -12,4 +12,4 @@
 
 ## 출처
 
-[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 그림자 광선 처리와 짬뽕의 기존 Cone 비교 자료를 참고했다. 관련 프로젝트는 [출처와 기여](../../README.md#출처와-기여)에 정리했다. 저장소 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`로 유지했다.
+[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 그림자 광선 처리와 짬뽕의 기존 Cone 비교 자료를 참고했다. 관련 프로젝트는 [출처와 기여](../../README.md#sources-and-credits)에 정리했다. 저장소 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`로 유지했다.

@@ -49,7 +49,7 @@ The first command checks the sorted manifest of relative paths and SHA-256 file 
 
 The first AMD experiments used [VODKA v0.7.1](https://github.com/skuza-oss/vodka/tree/0585b4086b34ce767e0e2e16274ddab240ceba9a). The archived baseline is [VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) (`eeb86ae`), built on **CNF larp**. **Marvisak and the VIctory contributors** developed the original Xbox Series compatibility layer. The [upstream credits](THIRD_PARTY/VODKA.md#license-and-credits) document the work of XCL, Community Enhanced larp, Darner, OceanDrive, GIMZZY and individual contributors.
 
-The VODKA baseline is licensed under [GPL-3.0-or-later](LICENSE). Third-party components retain their respective copyright notices and licenses. Links identify the revisions reviewed at the time. Some repositories and release tags may no longer be accessible.
+The VODKA baseline is licensed under [GPL-3.0-or-later](LICENSE). Third-party components retain their respective copyright notices and licenses. Relative links inside the archived [VODKA README](THIRD_PARTY/VODKA.md) refer to files in the [original v0.7.2 source tree](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd). Links identify the revisions reviewed at the time. Some repositories and release tags may no longer be accessible.
 
 ### Changes tested in Jjamppong
 
@@ -79,7 +79,7 @@ The [local light RT shadow cap](goal-road/lmb-local-cap.mjs) from v0.5.2 passed 
 
 ### Design and validation references
 
-- [MrEikka/JAXE `7f9a303`](https://git.gtahub.st/MrEikka/jaxe/src/commit/7f9a30373fc712ffde3bdec0cd7f7dc26ae4c5e5/crates/jaxe-gpu/src/sampler.rs#L166-L196) and [r3vansith/LarperZ3n `2588e51`](https://git.gtahub.st/r3vansith/LarperZ3n/src/commit/2588e51a481520ddc0438589bbe2beb030340ae6/crates/larp-gpu/src/aniso16.rs#L1-L55) informed the [anisotropic filtering floor](engine/crates/larp-gpu/src/sampler.rs#L8-L32). Only existing anisotropic color samplers can be raised to 8× or 16×. Comparison samplers and single-mip textures retain their original settings.
+- [MrEikka/JAXE `7f9a303`](https://git.gtahub.st/MrEikka/jaxe/src/commit/7f9a30373fc712ffde3bdec0cd7f7dc26ae4c5e5/crates/jaxe-gpu/src/sampler.rs#L166-L196) and [r3vansith/LarperZ3n `2588e51`](https://git.gtahub.st/r3vansith/LarperZ3n/src/commit/2588e51a481520ddc0438589bbe2beb030340ae6/crates/larp-gpu/src/aniso16.rs#L1-L55) informed the [anisotropic filtering floor](engine/crates/larp-gpu/src/sampler.rs#L8-L32). Only existing anisotropic color samplers can be raised to 8× or 16×. Comparison samplers and samplers clamped to a single level of detail (LOD) retain their original settings.
 - [Mothercore v0.3.1](https://github.com/motherforge/mothercore/releases/tag/v0.3.1) inspired ten-second RT workload summaries. [Yotikz v2.7](https://github.com/Kosko4578/yotikz/releases/tag/v2.7) informed the checks for invalid AMD RT transform matrices.
 - ByBogdy’s Bogdy Menu [v0.3.1](https://github.com/ByBogdy/bogdy-menu/tree/v0.3.1) and [v1.0.0](https://github.com/ByBogdy/bogdy-menu/releases/tag/v1.0.0) informed the scene matching criteria through their camera replay and scene save designs. The tests did not load the menu mod.
 - [PortWatch Lab](https://portwatch-vi.xyz/lab/) provided a reference for measurement criteria. All reported measurements are local. There is no official PortWatch score.

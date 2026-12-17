@@ -23,4 +23,4 @@
 
 ## 출처
 
-[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 명령 처리, 짬뽕의 [66차 시간 검산](../66/), [84차 RT 집계](../84/)와 [95차 변경](../95/)에 근거한다. [프로젝트 출처](../../README.md#출처와-기여)를 참조한다. 기본 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`다.
+[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 명령 처리, 짬뽕의 [66차 시간 검산](../66/), [84차 RT 집계](../84/)와 [95차 변경](../95/)에 근거한다. [프로젝트 출처](../../README.md#sources-and-credits)를 참조한다. 기본 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`다.

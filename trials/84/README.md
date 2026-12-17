@@ -1,6 +1,6 @@
 # 84차 · RT 작업 생략 기록의 측정 구간 대조
 
-월드 진입 중 한 번만 출력된 경고와 벤치마크 중 발생한 작업 생략을 구분하기 위해 [오프라인 분석기](../../goal-road/lmb-rt84.mjs)를 추가했다. [skuza와 VODKA 기여자들의 v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반의 짬뽕 로그를 처리한다. 기존 구간 기록 방식은 [Mothercore v0.3.1](https://github.com/motherforge/mothercore/releases/tag/v0.3.1)을 참고했다. 기반 코드의 기여자는 [출처와 기여](../../README.md#출처와-기여)에 적었다.
+월드 진입 중 한 번만 출력된 경고와 벤치마크 중 발생한 작업 생략을 구분하기 위해 [오프라인 분석기](../../goal-road/lmb-rt84.mjs)를 추가했다. [skuza와 VODKA 기여자들의 v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd) 기반의 짬뽕 로그를 처리한다. 기존 구간 기록 방식은 [Mothercore v0.3.1](https://github.com/motherforge/mothercore/releases/tag/v0.3.1)을 참고했다. 기반 코드의 기여자는 [출처와 기여](../../README.md#sources-and-credits)에 적었다.
 
 ## 실행
 

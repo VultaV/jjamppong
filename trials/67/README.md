@@ -1,6 +1,6 @@
 # 67차 · 네이티브 4K 광선 추적 비용 분석
 
-기준 엔진은 [63차](../63/)와 같다. 분석기는 VODKA의 카드 시간 보고와 짬뽕의 GPU 구간 합계 및 카메라 기록을 대조한다. [기반 코드와 기여자](../../README.md#출처와-기여)와 [DXR 가속 구조 옵션](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_raytracing_acceleration_structure_build_flags)을 참고했다. 게임 파일과 실험 중인 빌드 옵션은 포함하지 않았다.
+기준 엔진은 [63차](../63/)와 같다. 분석기는 VODKA의 카드 시간 보고와 짬뽕의 GPU 구간 합계 및 카메라 기록을 대조한다. [기반 코드와 기여자](../../README.md#sources-and-credits)와 [DXR 가속 구조 옵션](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_raytracing_acceleration_structure_build_flags)을 참고했다. 게임 파일과 실험 중인 빌드 옵션은 포함하지 않았다.
 
 ## 사용법
 

@@ -20,4 +20,4 @@
 
 ## 출처
 
-[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 지연 목록, 호스트 RT, 파이프라인 처리와 짬뽕의 85·93차 관측을 이용했다. [프로젝트 출처](../../README.md#출처와-기여)와 라이선스를 유지한다. 기본 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`다.
+[skuza 및 기여자들의 VODKA v0.7.2](https://github.com/skuza-oss/vodka/tree/eeb86aeed707beb080e1be68b2aec411ac8d9cbd)의 지연 목록, 호스트 RT, 파이프라인 처리와 짬뽕의 85·93차 관측을 이용했다. [프로젝트 출처](../../README.md#sources-and-credits)와 라이선스를 유지한다. 기본 엔진 소스 해시는 `eef6a14f54db126e5782389fab727c7833cba90fd1583652863835290edac207`다.

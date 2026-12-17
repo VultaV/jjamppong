@@ -14,7 +14,7 @@
 
 ## 복원과 출처
 
-[기준 소스와 기여자](../../README.md#출처와-기여) · [검증 수치](result.json)
+[기준 소스와 기여자](../../README.md#sources-and-credits) · [검증 수치](result.json)
 
 이 차수의 커밋에서 `node tools/verify.mjs ../vodka.git`로 복원 결과를 확인합니다. 전체 소스 SHA-256은 `0201de6079536f1895f6093c4477c24d52e56797fdf582a0cae4f59b88191c09`입니다.
 
