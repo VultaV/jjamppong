@@ -13,7 +13,7 @@ Both performance targets use hardware ray tracing and **frame generation off**. 
 | Rendering mode | Target average | Target 1% low | Recorded average | Recorded 1% low | P99 frame time |
 |---|---:|---:|---:|---:|---:|
 | [Native 3840 × 2160, trial 48](trials/48/) | 30 FPS | 25 FPS | 26.578 FPS | 25.320 FPS | 39.120 ms |
-| [FSR Quality, 4K output, trial 47](trials/47/) | 60 FPS | 50 FPS | 36.655 FPS | 34.745 FPS | 30.236 ms |
+| [FSR Quality, 4K output, trial 47](trials/47/) | 60 FPS | 50 FPS | 36.655 FPS | 34.745 FPS | 28.258 ms |
 
 These are individual 60-second runs with detailed GPU profiling disabled. The native run cleared the 1% low target, but none of its 1,595 frames finished within 33.33 ms. Camera differences limit comparisons between runs.
 
